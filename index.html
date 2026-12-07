@@ -79,6 +79,19 @@ footer{max-width:1100px;margin:0 auto;padding:18px 16px 28px;color:var(--ink3);f
 .arr .fv{font-size:40px;line-height:1;font-weight:850;font-variation-settings:"wdth" 72}
 .arr .fv small{display:block;font-size:13px;font-weight:600;color:var(--ink3);font-variation-settings:"wdth" 100;margin-top:4px}
 .arr p{margin:0;flex:1 1 220px;color:var(--ink2)}
+.lbf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:0 0 10px}
+.lbf label{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:var(--ink3);gap:3px}
+.lbf input.f,.lbf select{font-size:14px;padding:6px 7px}
+.lbf input.n{width:80px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;padding:6px 12px;color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--navy);color:#fff}
+.cf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.cf .x{font:inherit;border:1px solid var(--line);background:#fff;border-radius:4px;padding:4px 9px;cursor:pointer;color:var(--ink2)}
+.addf{font:inherit;font-size:14px;font-weight:600;border:1px dashed var(--blue);color:var(--blue);background:none;border-radius:4px;padding:6px 10px;cursor:pointer}
+.lbt th{cursor:pointer;user-select:none}.lbt th.s{color:var(--navy)}.lbt th.s:after{content:" \25BE"}.lbt th.s.asc:after{content:" \25B4"}
+.lbt td.sc{font-weight:700;color:var(--navy)}
+.lbt th:nth-child(2),.lbt td:nth-child(2){text-align:left;position:sticky;left:0;background:#fff}
 @media (max-width:560px){h1{font-size:26px}header{position:static}#logo.img{width:84px;height:38px}#logo{line-height:38px}.bar{padding:7px 12px;gap:6px 10px}.brand{order:1}.search{order:2;flex:1 1 150px}nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;margin:0 -4px}nav a{white-space:nowrap;font-size:13.5px;padding:6px 5px}main{padding:14px 12px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
@@ -86,7 +99,7 @@ footer{max-width:1100px;margin:0 auto;padding:18px 16px 28px;color:var(--ink3);f
 <body>
 <header><div class="bar">
   <a class="brand" href="#/" aria-label="Braves Blueprint home"><span id="logo">Braves Blueprint</span></a>
-  <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/prospects">Prospect board</a><a href="#/compare">Compare</a></nav>
+  <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/prospects">Prospect board</a><a href="#/leaders">Leaders</a><a href="#/compare">Compare</a></nav>
   <div class="search"><input id="q" placeholder="Search players" autocomplete="off"><div class="results" id="res" hidden></div></div>
 </div></header>
 <main id="app"><p class="muted">Loading…</p></main>
@@ -318,6 +331,74 @@ function depth(){
   ${POS.map(ps=>`<tr><td><b>${ps}</b></td>${lv.map(l=>`<td>${cell(l,ps)}</td>`).join("")}</tr>`).join("")}</table></div>`;
 }
 
+const r3=v=>v==null||isNaN(v)?"–":Number(v).toFixed(3).replace(/^0\./,"."), P1=v=>v==null||isNaN(v)?"–":(100*v).toFixed(1)+"%";
+const pm=(r,k)=>r.pct&&r.pct.m[k]?r.pct.m[k][0]:null;
+const LBC={hit:[
+ ["PA","PA",r=>r.PA,i0],["AVG","AVG",r=>r.AB?r.H/r.AB:null,r3],["HR","HR",r=>r.HR,i0],["SB","SB",r=>r.SB,i0],["CS","CS",r=>r.CS,i0],
+ ["K%","K%",r=>r.PA?r.K/r.PA:null,P1,1],["BB%","BB%",r=>r.PA?r.BB/r.PA:null,P1],["ISO","ISO",r=>pm(r,"ISO"),r3],["BABIP","BABIP",r=>pm(r,"BABIP"),r3],
+ ["wOBA","wOBA",r=>r.wOBA,r3],["wRC+","wRC+",r=>wrc(r),i0],["BsR","BsR",r=>r.BsR,f1],["WAR","WAR",r=>r.WAR,f1],
+ ["GB%","GB%",r=>pm(r,"GB%"),P1],["LD%","LD%",r=>pm(r,"LD%"),P1],["FB%","FB%",r=>pm(r,"FB%"),P1],["Pull%","Pull%",r=>pm(r,"Pull%"),P1],
+ ["PullAir%","Pulled air%",r=>pm(r,"PullAir%"),P1],["HR/FB","HR/FB",r=>pm(r,"HR/FB"),P1]],
+ pit:[
+ ["IP","IP",r=>r.IP,ip],["BF","BF",r=>r.BF,i0],["K%","K%",r=>r.BF?r.K/r.BF:null,P1],["BB%","BB%",r=>r.BF?r.BB/r.BF:null,P1,1],
+ ["K-BB%","K-BB%",r=>r.BF?(r.K-r.BB)/r.BF:null,P1],["HR%","HR%",r=>r.BF?r.HR/r.BF:null,P1,1],["GB%","GB%",r=>pm(r,"GB%"),P1],
+ ["BABIP","BABIP",r=>pm(r,"BABIP"),r3,1],["FIP","FIP",r=>r.FIP,f2,1],["xFIP","xFIP",r=>r.xFIP,f2,1],["SIERA","SIERA",r=>r.SIERA,f2,1],
+ ["WAR","WAR",r=>r.WAR,f1],["K","K",r=>r.K,i0],["BB","BB",r=>r.BB,i0,1],["HR","HR",r=>r.HR,i0,1]]};
+const LB={role:"hit",season:"",level:"",scope:"braves",min:100,pos:"",age:"",q:"",sort:{hit:"wRC+",pit:"FIP"},asc:{hit:false,pit:true},cf:[]};
+const POSG={C:["C"],"1B":["1B"],"2B":["2B"],"3B":["3B"],SS:["SS"],OF:["OF","LF","CF","RF"],DH:["DH"],IF:["IF","1B","2B","3B","SS"]};
+function lbRows(){
+  const role=LB.role, cols=LBC[role], out=[];
+  for(const p of D.players){
+    if(role==="hit"&&p.role==="P"&&!(p.hit||[]).some(r=>r.PA>=50)) continue;
+    if(LB.pos&&role==="hit"&&!(POSG[LB.pos]||[LB.pos]).includes(p.pos)) continue;
+    if(LB.q&&!p.name.toLowerCase().includes(LB.q.toLowerCase())) continue;
+    for(const r of (p[role]||[])){
+      if(LB.season&&r.season!==+LB.season) continue;
+      if(LB.level&&r.level!==LB.level) continue;
+      if(LB.scope==="braves"&&!r.braves) continue;
+      if((role==="hit"?r.PA:r.BF)<(+LB.min||0)) continue;
+      const age=p.age!=null?Math.floor(p.age-(D.season-r.season)):null;
+      if(LB.age&&(age==null||age>+LB.age)) continue;
+      const v={}; cols.forEach(c=>v[c[0]]=c[2](r));
+      if(!LB.cf.every(f=>{const x=v[f.k]; if(f.v===""||f.v==null) return true; if(x==null) return false;
+        const lim=+f.v/((cols.find(c=>c[0]===f.k)||[])[3]===P1?100:1); return f.op==="ge"?x>=lim:x<=lim})) continue;
+      out.push({p,r,age,v});
+    }
+  }
+  const k=LB.sort[role], asc=LB.asc[role];
+  out.sort((a,b)=>{const x=a.v[k],y=b.v[k]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return asc?x-y:y-x});
+  return out;
+}
+function lbTable(){
+  const role=LB.role, cols=LBC[role], rows=lbRows(), k=LB.sort[role], asc=LB.asc[role], shown=rows.slice(0,150);
+  const th=c=>`<th class="${c[0]===k?"s"+(asc?" asc":""):""}" onclick="lbSort('${c[0]}')">${c[1]}</th>`;
+  return `<p class="muted" style="margin:0 0 6px">${rows.length.toLocaleString()} ${role==="hit"?"hitting":"pitching"} lines${rows.length>150?", top 150 shown":""}. Tap a column to sort; tap again to flip.</p>
+  <div class="card scroll" style="padding:6px 8px"><table class="tbl lbt"><tr><th>#</th><th>Player</th><th class="s${asc?" asc":""}" onclick="lbSort('${k}')">${(cols.find(c=>c[0]===k)||[,k])[1]}</th><th>Season</th><th>Level</th><th style="text-align:left">Team</th><th>Age</th>${cols.filter(c=>c[0]!==k).map(th).join("")}</tr>
+  ${shown.map((x,i)=>{const sc=cols.find(c=>c[0]===k);return `<tr><td>${i+1}</td><td>${plink(x.p)}</td><td class="sc">${sc?sc[3](x.v[k]):"–"}</td><td>${x.r.season}</td><td>${x.r.level}</td><td style="text-align:left">${esc(x.r.team)}</td><td>${x.age??"–"}</td>${cols.filter(c=>c[0]!==k).map(c=>`<td>${c[3](x.v[c[0]])}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan=30 class=muted>No players match these filters.</td></tr>`}</table></div>`;
+}
+function lbSort(k){const r=LB.role; if(LB.sort[r]===k) LB.asc[r]=!LB.asc[r]; else {LB.sort[r]=k; const c=LBC[r].find(c=>c[0]===k); LB.asc[r]=!!(c&&c[4]);} $("#lbt").innerHTML=lbTable()}
+function lbSet(key,val,full){LB[key]=val; if(full) route(); else $("#lbt").innerHTML=lbTable()}
+function lbCf(i,key,val){LB.cf[i][key]=val; $("#lbt").innerHTML=lbTable()}
+function leaders(){
+  const role=LB.role, cols=LBC[role], ys=yrs(), seasons=[];for(let y=ys[1];y>=ys[0];y--) seasons.push(y);
+  const opt=(v,l,cur)=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${l}</option>`;
+  const cf=LB.cf.map((f,i)=>`<div class="cf"><select class="f" onchange="lbCf(${i},'k',this.value)">${cols.map(c=>opt(c[0],c[1],f.k)).join("")}</select>
+    <select class="f" onchange="lbCf(${i},'op',this.value)">${opt("ge","at least",f.op)}${opt("le","at most",f.op)}</select>
+    <input class="f n" inputmode="decimal" placeholder="value" value="${esc(f.v)}" oninput="lbCf(${i},'v',this.value)">
+    <button class="x" aria-label="Remove filter" onclick="LB.cf.splice(${i},1);route()">Remove</button></div>`).join("");
+  return `<h1>Leaderboards</h1><p class="sub">Every season line for players in the Braves organization since ${ys[0]}. Add a filter on any stat; type percentages as numbers (25 for 25%). Batted-ball stats, ISO and BABIP need 100+ PA or batters faced.</p>
+  <div class="lbf"><span class="seg"><button class="${role==="hit"?"on":""}" onclick="LB.role='hit';LB.cf=[];LB.min=100;route()">Hitting</button><button class="${role==="pit"?"on":""}" onclick="LB.role='pit';LB.cf=[];LB.min=100;route()">Pitching</button></span>
+  <label>Season<select class="f" onchange="lbSet('season',this.value)">${opt("","All",LB.season)}${seasons.map(y=>opt(y,y,LB.season)).join("")}</select></label>
+  <label>Level<select class="f" onchange="lbSet('level',this.value)">${opt("","All",LB.level)}${LV.map(l=>opt(l,l,LB.level)).join("")}</select></label>
+  <label>Teams<select class="f" onchange="lbSet('scope',this.value)">${opt("braves","Braves affiliates",LB.scope)}${opt("all","All career stops",LB.scope)}</select></label>
+  <label>Min ${role==="hit"?"PA":"batters faced"}<input class="f n" inputmode="numeric" value="${esc(LB.min)}" oninput="lbSet('min',this.value)"></label>
+  ${role==="hit"?`<label>Position<select class="f" onchange="lbSet('pos',this.value)">${opt("","All",LB.pos)}${Object.keys(POSG).map(p=>opt(p,p,LB.pos)).join("")}</select></label>`:""}
+  <label>Max age<input class="f n" inputmode="numeric" placeholder="any" value="${esc(LB.age)}" oninput="lbSet('age',this.value)"></label>
+  <label>Player<input class="f" style="width:150px" placeholder="Name" value="${esc(LB.q)}" oninput="lbSet('q',this.value)"></label></div>
+  ${cf}<p style="margin:0 0 12px"><button class="addf" onclick="LB.cf.push({k:'${role==="hit"?"wRC+":"K-BB%"}',op:'ge',v:''});route()">+ Add a stat filter</button></p>
+  <div id="lbt">${lbTable()}</div>`;
+}
+
 function route(){
   if(!D) return;
   const h=location.hash||"#/", [path,q]=h.slice(1).split("?"), parts=path.split("/").filter(Boolean);
@@ -326,10 +407,11 @@ function route(){
   else if(parts[0]==="compare") html=compare(q);
   else if(parts[0]==="depth") html=depth();
   else if(parts[0]==="prospects") html=prospects();
+  else if(parts[0]==="leaders") html=leaders();
   else html=home();
   $("#app").innerHTML=html;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#/"+(parts[0]||"")||(a.getAttribute("href")==="#/"&&!parts[0])));
-  window.scrollTo(0,0);
+  if(h!==route.last){window.scrollTo(0,0);route.last=h}
 }
 
 $("#q").addEventListener("input",e=>{
