@@ -236,10 +236,16 @@ function outlookCard(p){
   const odds=o.level!=="MLB"&&o.p?`${ret?"":box(pc(P["1"]),(back?"Back in MLB in ":"MLB time in ")+(yr+1))}${box(pc(P["2"]),(back?"Back in MLB by ":"MLB by ")+(yr+2))}${P.e4!=null?box(pc(P.e4),"Full MLB season by "+by):""}${box(pc(P.contrib),"A 1+ WAR season by "+by)}${box(pc(P.regular),"A 2+ WAR season (regular)")}${box(pc(P.star),"A 4+ WAR season (star)")}
   ${o.risk?`<div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk</span></div>`:""}`:"";
   const war=o.proj_war!=null?box(f1(o.proj_war),"Projected "+(yr+1)+" WAR, MLB-equivalent"):"";
+  const pg=o.pedigree, money=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":"$"+Math.round(v/1e3)+"K";
+  const pedTxt=pg&&o.level!=="MLB"&&o.p?(()=>{const src=pg.type==="draft"?`${pg.year} draft, pick ${pg.pick}${pg.bonus?` (${money(pg.bonus)} bonus)`:""}`:`signed internationally in ${pg.year} for ${money(pg.bonus)}`;
+    return o.boost_pts>0?`<p class="ev"><b>Pedigree:</b> ${src}. That adds about <b>${Math.round(o.boost_pts)} points</b> to his chance of MLB by ${by}. Only bonuses over $500K count, and it can only raise a player's odds.</p>`
+    :yr-pg.year>3&&((pg.bonus||0)>5e5||(pg.type==="draft"&&!pg.bonus&&pg.pick&&pg.pick<=100))?`<p class="ev"><b>Pedigree:</b> ${src}. No boost now: in the data, a signing bonus stops adding much after a player's first three pro seasons, so his odds rest on his performance.</p>`
+    :`<p class="ev"><b>Pedigree:</b> ${src}. No boost: only bonuses over $500K count, and a smaller one never lowers his odds.</p>`})():"";
   return `<div class="card bp" style="margin-bottom:14px"><h2>Career outlook</h2>
   <p class="muted" style="margin-top:0">Odds from what actually happened to minor leaguers like him (same level, age for the level and performance) since ${yrs()[0]}.</p>
   <div class="arr">${lead}</div>
   ${odds||war?`<div class="pj">${odds}${war}</div>`:""}
+  ${pedTxt}
   ${o.level!=="MLB"&&o.p&&!ret&&!deb?`<p class="ev">The ETA is the year he'd most likely debut <i>if</i> he reaches the majors; the chance next to it is how likely that is.${ve&&ve.within_1!=null?` Tested on the ${ve.test_cohort} class: ${Math.round(ve.within_1*100)}% of players who made it debuted within a year of their ETA, and ${ve.long_shot_reached!=null?Math.round(ve.long_shot_reached*100)+"% of long shots made it.":""}`:""}</p>`:""}
   ${v4&&o.level!=="MLB"&&o.p?`<p class="ev">Accuracy check, trained only on earlier players: the model ranked who reached MLB within four years at an AUC of <b>${(v4.auc||0).toFixed(2)}</b>${vr&&vr.auc?` and who had a 2+ WAR season at <b>${vr.auc.toFixed(2)}</b>`:""} (0.5 is a coin flip, 1.0 is perfect).</p>`:""}
   ${o.fv==null&&o.level!=="MLB"&&["FCL","ACL","DSL"].includes(o.level)?`<p class="ev">FV isn't graded in the complex leagues or DSL: most players there are too far from MLB for a four-season window to judge.</p>`:""}
