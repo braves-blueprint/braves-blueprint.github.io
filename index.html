@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Braves Blueprint</title>
+<meta name="description" content="Braves Blueprint: stats, level-adjusted lines and depth charts for every player in the Atlanta Braves system.">
+<style>
+:root{--navy:#0E2551;--navy2:#1C3F86;--red:#CE1141;--bg:#EEF2F8;--card:#fff;--ink:#0D1B33;--ink2:#44526B;--ink3:#7A869C;--line:#DCE3EE;--good:#1F7A4D;--bad:#B00E37}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--navy2);text-decoration:none}a:hover{text-decoration:underline}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.brand{font-weight:800;font-size:20px;letter-spacing:.02em;color:#fff;margin-right:auto}
+.brand span{color:var(--red)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#DCE6FA;padding:6px 10px;border-radius:8px;font-size:14px}
+nav a.on{background:var(--red);color:#fff;text-decoration:none}
+.search{position:relative;flex:1 1 220px;max-width:320px}
+.search input{width:100%;padding:8px 10px;border-radius:8px;border:0;font-size:15px}
+.results{position:absolute;top:40px;left:0;right:0;background:#fff;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:320px;overflow:auto}
+.results a{display:block;padding:8px 10px;color:var(--ink);border-bottom:1px solid var(--line)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 2px}h2{font-size:18px;margin:0 0 8px}
+.sub{color:var(--ink2);margin:0 0 14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:hidden}
+.lvl{display:inline-block;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:right;color:var(--ink3);font-weight:600;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.muted{color:var(--ink3);font-size:13px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:12px;color:var(--ink2);margin:2px 4px 2px 0}
+.warn{color:#8a5a00;font-size:12px}
+select,input.f{font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.depth td{vertical-align:top;text-align:left;font-size:13px;min-width:110px}
+.depth td a{display:block}
+footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--ink3);font-size:12px}
+.hi{color:var(--good);font-weight:600}.lo{color:var(--bad)}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#/">BRAVES <span>/</span> BLUEPRINT</a>
+  <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/compare">Compare</a></nav>
+  <div class="search"><input id="q" placeholder="Search players" autocomplete="off"><div class="results" id="res" hidden></div></div>
+</div></header>
+<main id="app"><p class="muted">Loading…</p></main>
+<footer id="foot"></footer>
+<script>
+const LV=["MLB","AAA","AA","High-A","A","FCL","ACL","DSL"], ADJ=["MLB","AAA","AA","High-A","A"];
+let D=null, byId={};
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f3=v=>v==null?"–":Number(v).toFixed(3).replace(/^0\./,"."), f2=v=>v==null?"–":Number(v).toFixed(2), f1=v=>v==null?"–":Number(v).toFixed(1), i0=v=>v==null?"–":Math.round(v);
+const ip=v=>{if(v==null)return"–";const o=Math.round(v*3);return Math.floor(o/3)+"."+(o%3)};
+const pct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"–";
+const plink=p=>`<a href="#/player/${p.id}">${esc(p.name)}</a>`;
+
+function hitRow(r,first){return `<tr><td>${first}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(r["wRC+"])}</td><td>${pct(r.K,r.PA)}</td><td>${pct(r.BB,r.PA)}</td><td>${r.HR}</td><td>${r.SB}</td><td>${f1(r.BsR)}</td></tr>`}
+const HIT_H=`<tr><th>Season / level</th><th>PA</th><th>wOBA</th><th>wRC+</th><th>K%</th><th>BB%</th><th>HR</th><th>SB</th><th>BsR</th></tr>`;
+function pitRow(r,first){return `<tr><td>${first}</td><td>${ip(r.IP)}</td><td>${r.BF}</td><td>${pct(r.K,r.BF)}</td><td>${pct(r.BB,r.BF)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${r.HR}</td><td>${f2(r.FIP)}</td><td>${f2(r.xFIP)}</td></tr>`}
+const PIT_H=`<tr><th>Season / level</th><th>IP</th><th>BF</th><th>K%</th><th>BB%</th><th>K-BB%</th><th>HR</th><th>FIP</th><th>xFIP</th></tr>`;
+
+function latest(p,role){return (p[role]||[]).filter(r=>r.season===D.season&&r.braves)}
+function home(){
+  const cards=D.affiliates.map(([lvl,team])=>{
+    const hs=D.players.flatMap(p=>latest(p,"hit").filter(r=>r.level===lvl&&r.team===team&&r.PA>=60).map(r=>({p,r}))).sort((a,b)=>b.r["wRC+"]-a.r["wRC+"]).slice(0,5);
+    const ps=D.players.flatMap(p=>latest(p,"pit").filter(r=>r.level===lvl&&r.team===team&&r.BF>=60).map(r=>({p,r}))).sort((a,b)=>a.r.FIP-b.r.FIP).slice(0,5);
+    return `<div class="card"><h2><span class="lvl">${lvl}</span>${esc(team)}</h2>
+      <div class="scroll"><table class="tbl"><tr><th>Top hitters</th><th>PA</th><th>wOBA</th><th>wRC+</th></tr>${hs.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(r["wRC+"])}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified hitters</td></tr>`}</table></div>
+      <div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Top pitchers</th><th>IP</th><th>K-BB%</th><th>FIP</th></tr>${ps.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${ip(r.IP)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${f2(r.FIP)}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified pitchers</td></tr>`}</table></div></div>`}).join("");
+  return `<h1>Farm system</h1><p class="sub">Every Braves affiliate in ${D.season}, from Atlanta to the DSL. Top five by wRC+ (60+ PA) and FIP (60+ batters faced).</p><div class="grid">${cards}</div>`;
+}
+
+function adjTable(p){
+  const out=[];
+  for(const role of ["hit","pit"]){
+    const rows=(p.adj||{})[role]; if(!rows||!rows.length) continue;
+    rows.forEach(r=>{
+      const low=["A","FCL","ACL","DSL"].includes(r.level);
+      out.push(`<div class="card" style="margin-top:14px"><h2>Level-adjusted ${role==="hit"?"hitting":"pitching"}: ${D.season} ${r.level} line</h2>
+      <p class="muted">What this line would likely look like at each level, using translation factors from players who moved between levels.</p>
+      <div class="scroll"><table class="tbl"><tr><th>At level</th><th>K%</th><th>BB%</th><th>HR%</th>${role==="hit"?"<th>wOBA</th>":""}</tr>
+      ${ADJ.map(t=>`<tr><td>${t}${t===r.level?" (actual)":""}</td><td>${f1(r[t+"_K%"])}</td><td>${f1(r[t+"_BB%"])}</td><td>${f2(r[t+"_HR%"])}</td>${role==="hit"?`<td>${t==="MLB"?f3(r.MLB_wOBA_equiv):"–"}</td>`:""}</tr>`).join("")}
+      </table></div>${low?`<p class="warn">Low confidence: translating from ${r.level} all the way to MLB chains several steps. Treat the MLB row as a rough guide.</p>`:""}</div>`);
+    });
+  }
+  return out.join("");
+}
+function player(id){
+  const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
+  const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
+  const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
+  return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
+  ${p.role==="P"?P+H:H+P}${adjTable(p)}
+  <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. Projections and the development Blueprint are coming.</p>`;
+}
+
+function picker(name,sel){return `<select class="f" onchange="setCmp('${name}',this.value)"><option value="">Choose a player…</option>${D.players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${String(p.id)===String(sel)?" selected":""}>${esc(p.name)} (${p.pos}, ${p.level||"–"})</option>`).join("")}</select>`}
+function setCmp(k,v){const u=new URLSearchParams(location.hash.split("?")[1]||"");u.set(k,v);location.hash="#/compare?"+u}
+function compare(q){
+  const u=new URLSearchParams(q||""), a=byId[u.get("a")], b=byId[u.get("b")], lvl=u.get("lvl")||"AA";
+  const col=p=>{ if(!p) return `<div class="card muted">Pick a player above.</div>`;
+    const hr=latest(p,"hit"), pr=latest(p,"pit"), ad=[...((p.adj||{}).hit||[]),...((p.adj||{}).pit||[])][0];
+    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}</p>
+    ${hr.length?`<div class="scroll"><table class="tbl">${HIT_H}${hr.map(r=>hitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
+    ${pr.length?`<div class="scroll"><table class="tbl">${PIT_H}${pr.map(r=>pitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
+    ${ad?`<p style="margin:10px 0 0"><b>At ${lvl}:</b> K% ${f1(ad[lvl+"_K%"])}, BB% ${f1(ad[lvl+"_BB%"])}, HR% ${f2(ad[lvl+"_HR%"])} <span class="muted">(from his ${ad.level} line)</span></p>`:""}</div>`};
+  return `<h1>Compare two players</h1><p class="sub">${D.season} lines side by side, plus both translated to the same level so different levels compare fairly.</p>
+  <p>${picker("a",u.get("a"))} ${picker("b",u.get("b"))} <select class="f" onchange="setCmp('lvl',this.value)">${ADJ.map(l=>`<option${l===lvl?" selected":""}>${l}</option>`).join("")}</select></p>
+  <div class="two">${col(a)}${col(b)}</div>`;
+}
+
+function depth(){
+  const POS=["C","1B","2B","3B","SS","LF","CF","RF","DH","P"];
+  const norm=p=>p.pos==="TWP"?"P":(["OF"].includes(p.pos)?"CF":p.pos);
+  const cell=(lvl,pos)=>D.players.filter(p=>p.level===lvl&&norm(p)===pos).sort((a,b)=>(a.age??99)-(b.age??99)).map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.age??""}</span></a>`).join("")||`<span class=muted>–</span>`;
+  const lv=LV.filter(l=>D.players.some(p=>p.level===l));
+  return `<h1>Depth chart by position</h1><p class="sub">Every Braves player by primary position and current level (${D.season}), youngest first. Projected arrival dates come with the projection model.</p>
+  <div class="card scroll"><table class="tbl depth"><tr><th style="text-align:left">Pos</th>${lv.map(l=>`<th style="text-align:left">${l}</th>`).join("")}</tr>
+  ${POS.map(ps=>`<tr><td><b>${ps}</b></td>${lv.map(l=>`<td>${cell(l,ps)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
+
+function route(){
+  if(!D) return;
+  const h=location.hash||"#/", [path,q]=h.slice(1).split("?"), parts=path.split("/").filter(Boolean);
+  let html;
+  if(parts[0]==="player") html=player(parts[1]);
+  else if(parts[0]==="compare") html=compare(q);
+  else if(parts[0]==="depth") html=depth();
+  else html=home();
+  $("#app").innerHTML=html;
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#/"+(parts[0]||"")||(a.getAttribute("href")==="#/"&&!parts[0])));
+  window.scrollTo(0,0);
+}
+
+$("#q").addEventListener("input",e=>{
+  const v=e.target.value.trim().toLowerCase(), r=$("#res");
+  if(!D||v.length<2){r.hidden=true;return}
+  const m=D.players.filter(p=>p.name.toLowerCase().includes(v)).slice(0,12);
+  r.innerHTML=m.map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.pos} · ${p.level||""}</span></a>`).join("")||`<a class=muted>No match</a>`;
+  r.hidden=false;
+});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("#res").hidden=true});
+window.addEventListener("hashchange",()=>{$("#res").hidden=true;$("#q").value="";route()});
+
+fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  D=d; D.players.forEach(p=>byId[p.id]=p);
+  $("#foot").innerHTML=`Data through ${esc(D.asof)}. All stats are computed by Braves Blueprint from MLB play-by-play. wRC+ uses a neutral park for now.`;
+  route();
+}).catch(()=>{$("#app").innerHTML=`<h1>Braves Blueprint</h1><p class="sub">The data is being prepared. Check back soon.</p>`});
+</script>
+</body>
+</html>
