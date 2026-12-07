@@ -147,7 +147,7 @@ function blueprintCard(p){
   if(b.gap){
     const ev=(D.bp_evidence||{})[role]?.[b.gap.m];
     gap=`<h3>Biggest gap</h3><div class="gapbox"><b>${b.gap.label[0].toUpperCase()+b.gap.label.slice(1)}</b>: ${bpv(b.gap.m,b.gap.v)}, ${ord(b.gap.pct)} percentile for his age at ${b.level}.
-    ${ev?`<p class="ev">Why it matters: across ${ev.n.toLocaleString()} minor-league ${who} from 2024 to 2026, those above the middle for their age in this skill moved up a level the next season <b>${Math.round(100*ev.up_hi)}%</b> of the time, compared with <b>${Math.round(100*ev.up_lo)}%</b> for those below.</p>`:""}</div>`;
+    ${ev?`<p class="ev">Why it matters: across ${ev.n.toLocaleString()} minor-league ${who} from ${yrs()[0]} to ${yrs()[1]}, those above the middle for their age in this skill moved up a level the next season <b>${Math.round(100*ev.up_hi)}%</b> of the time, compared with <b>${Math.round(100*ev.up_lo)}%</b> for those below.</p>`:""}</div>`;
   }
   if(b.goal){
     const g=b.goal, verb=g.lower_better?"Lower":"Raise";
@@ -187,43 +187,54 @@ function projCard(p){
   return `<div class="card bp" style="margin-bottom:14px;border-top-color:var(--navy)"><h2>${yr} projection</h2>
   <p class="muted" style="margin-top:0">Next-season outlook from his last three seasons, adjusted for level, age and regression to the average. Playing time is a simple estimate, not a roster prediction.</p>${body}</div>`;
 }
+const yrs=()=>{const ss=Object.keys(D.league||{}).map(k=>+k.split("|")[0]);return ss.length?[Math.min(...ss),Math.max(...ss)]:[D.season,D.season]};
+const fvCol=f=>f>=60?"#1F7A4D":f>=50?"#1C3F86":f>=45?"#44526B":"#7A869C";
 const riskCol={Low:"#1F7A4D",Medium:"#8a5a00",High:"#B00E37",Extreme:"#B00E37"};
 const pc=v=>v==null?"–":Math.round(100*v)+"%";
 function outlookCard(p){
   const o=p.outlook; if(!o) return "";
-  const yr=(D.extra_meta||{}).outlook_season||D.season;
-  const eta=o.eta==="Arrived"?"Arrived":(o.eta_estimated?o.eta+"+":o.eta);
-  const ev=((D.extra_meta||{}).outlook_evidence||{})[o.role]?.[o.level];
-  return `<div class="card bp" style="margin-bottom:14px;border-top-color:#1F7A4D"><h2>Path to the majors</h2>
-  <p class="muted" style="margin-top:0">How players like him have actually moved through the minors, ${yr-2}–${yr}, across every organization.</p>
-  <div class="pj">${o.level!=="MLB"?`<div><b>${pc(o.p_next)}</b><span>Chance of MLB time in ${yr+1}</span></div><div><b>${pc(o.p_two)}</b><span>Chance by ${yr+2}</span></div>`:""}
-  <div><b>${eta}</b><span>${o.level==="MLB"?"Reached the majors":"Estimated MLB arrival"}</span></div>
-  <div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk (distance from MLB)</span></div>
-  ${o.proj_war!=null?`<div><b>${f1(o.proj_war)}</b><span>Projected ${yr+1} WAR, MLB-equivalent</span></div>`:""}</div>
-  ${o.level!=="MLB"&&ev&&ev.n_next?`<p class="ev">At ${esc(o.level)}, ${Math.round(100*ev.next)}% of ${ev.n_next.toLocaleString()} players with 100+ ${o.role==="hit"?"PA":"batters faced"} reached the majors the next season. His chance adjusts that for his age and how he performed.</p>`:""}
-  ${o.eta_estimated?`<p class="ev">Arrival beyond ${yr+2} assumes about one level per season.</p>`:""}
-  <p class="muted" style="margin:10px 0 0">Future Value (FV) and peak value are coming once the model can be checked against full careers.</p></div>`;
+  const yr=(D.extra_meta||{}).outlook_season||D.season, P=o.p||{};
+  const eta=o.eta==="Arrived"?"Arrived":(o.eta_estimated?o.eta:o.eta);
+  const val=((D.extra_meta||{}).outlook_validation||{})[o.role]||{};
+  const v4=val["4"], vr=val["regular"];
+  const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  const fvBlock=o.fv!=null?`<div style="min-width:86px;text-align:center"><div style="font-size:40px;font-weight:800;line-height:1;color:${fvCol(o.fv)}">${o.fv}</div><div class="muted">Model FV</div></div>`:"";
+  const odds=o.level!=="MLB"&&o.p?`${box(pc(P["1"]),"MLB time in "+(yr+1))}${box(pc(P["2"]),"MLB by "+(yr+2))}${box(pc(P["4"]),"MLB by "+(yr+4))}${box(pc(P.contrib),"A 1+ WAR season by "+(yr+4))}${box(pc(P.regular),"A 2+ WAR season (regular)")}${box(pc(P.star),"A 4+ WAR season (star)")}`:"";
+  return `<div class="card bp" style="margin-bottom:14px;border-top-color:#1F7A4D"><h2>Career outlook</h2>
+  <p class="muted" style="margin-top:0">His odds, from what actually happened to minor leaguers like him (same level, age for the level and performance) since ${yrs()[0]}.</p>
+  <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">${fvBlock}<div class="pj" style="flex:1;margin:0;min-width:240px">${odds}
+  ${box(eta||"–",o.level==="MLB"?"Reached the majors":"Estimated MLB arrival")}
+  ${o.risk?`<div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk</span></div>`:""}
+  ${o.proj_war!=null?box(f1(o.proj_war),"Projected "+(yr+1)+" WAR, MLB-equivalent"):""}</div></div>
+  ${v4&&o.level!=="MLB"?`<p class="ev">Checked against the ${v4.test_cohort} class (${v4.n.toLocaleString()} ${o.role==="hit"?"hitters":"pitchers"}), trained only on earlier players: the model ranked who reached MLB within four years with an accuracy score (AUC) of <b>${(v4.auc||0).toFixed(2)}</b>${vr&&vr.auc?` and who had a 2+ WAR season at <b>${vr.auc.toFixed(2)}</b>`:""}. 0.5 is a coin flip, 1.0 is perfect.</p>`:""}
+  ${o.fv==null&&o.level!=="MLB"&&["FCL","ACL","DSL"].includes(o.level)?`<p class="ev">FV isn't graded in the complex leagues or DSL: most players there are too far from MLB for a four-season window to judge.</p>`:""}
+  ${o.level!=="MLB"?`<p class="muted" style="margin:10px 0 0">FV is a 20–80 model grade that turns these odds into the scouting scale (50 means about a 1-in-5 chance of becoming a regular within four years; 60 means close to even odds). It comes from game data, not scouting.</p>`:""}</div>`;
 }
 function perfFor(p){
   const role=p.role==="P"?"pit":"hit", key=role==="hit"?"wRC+":"K-BB%";
   const r=(p[role]||[]).filter(x=>x.season===D.season&&x.pct&&x.pct.m[key]).sort((a,b)=>(b.PA??b.BF??0)-(a.PA??a.BF??0))[0];
   return r?{pct:r.pct.m[key][2]??r.pct.m[key][1],level:r.level,stat:role==="hit"?"wRC+ for age":"K-BB% for age"}:null;
 }
-let tpTab="close";
+let tpTab="fv";
 function prospects(){
   const pros=D.players.filter(p=>p.outlook&&p.outlook.prospect&&p.outlook.level!=="MLB");
-  const tabs=`<div class="tabs"><button class="${tpTab==="close"?"on":""}" onclick="tpTab='close';route()">Closest to the majors</button><button class="${tpTab==="perf"?"on":""}" onclick="tpTab='perf';route()">Best performance for age</button></div>`;
+  const T=(k,l)=>`<button class="${tpTab===k?"on":""}" onclick="tpTab='${k}';route()">${l}</button>`;
+  const tabs=`<div class="tabs">${T("fv","By model FV")}${T("close","Closest to the majors")}${T("perf","Best performance for age")}</div>`;
   let head,rows;
-  if(tpTab==="close"){
-    const list=pros.filter(p=>p.outlook.p_two!=null).sort((a,b)=>b.outlook.p_two-a.outlook.p_two||b.outlook.p_next-a.outlook.p_next).slice(0,40);
+  if(tpTab==="fv"){
+    const list=pros.filter(p=>p.outlook.fv!=null).sort((a,b)=>b.outlook.fv-a.outlook.fv||(b.outlook.p.regular-a.outlook.p.regular)||(b.outlook.p["4"]-a.outlook.p["4"])).slice(0,50);
+    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>FV</th><th>MLB by ${D.season+4}</th><th>Regular</th><th>ETA</th></tr>`;
+    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td><b style="color:${fvCol(o.fv)}">${o.fv}</b></td><td>${pc(o.p["4"])}</td><td>${pc(o.p.regular)}</td><td>${o.eta}</td></tr>`}).join("");
+  } else if(tpTab==="close"){
+    const list=pros.filter(p=>p.outlook.p).sort((a,b)=>b.outlook.p["2"]-a.outlook.p["2"]||b.outlook.p["1"]-a.outlook.p["1"]).slice(0,40);
     head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>MLB ${D.season+1}</th><th>By ${D.season+2}</th><th>ETA</th><th>Risk</th></tr>`;
-    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td>${pc(o.p_next)}</td><td><b>${pc(o.p_two)}</b></td><td>${o.eta_estimated?o.eta+"+":o.eta}</td><td style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</td></tr>`}).join("");
+    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td>${pc(o.p["1"])}</td><td><b>${pc(o.p["2"])}</b></td><td>${o.eta}</td><td style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</td></tr>`}).join("");
   } else {
     const list=pros.map(p=>({p,f:perfFor(p)})).filter(x=>x.f).sort((a,b)=>b.f.pct-a.f.pct).slice(0,40);
     head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>Measure</th><th>Pct for age</th></tr>`;
     rows=list.map(({p,f},i)=>`<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(f.level)}</td><td>${f.stat}</td><td><b>${f.pct}</b></td></tr>`).join("");
   }
-  return `<h1>Prospect board</h1><p class="sub">Braves prospects (under 130 MLB PA and 50 MLB innings), ranked two ways from game data. <b>Closest to the majors</b> uses how often similar players reached MLB. <b>Best performance for age</b> uses each player's ${D.season} percentile against players his age at his level (wRC+ for hitters, K-BB% for pitchers; 100+ PA or batters faced). A model view, not a scouting list.</p>
+  return `<h1>Prospect board</h1><p class="sub">Braves prospects (under 130 MLB PA and 50 MLB innings), from game data. <b>Model FV</b> turns each player's odds of reaching MLB and becoming a regular, learned from what happened to similar minor leaguers since ${yrs()[0]}, into the 20–80 scale (not graded in the complex leagues or DSL). <b>Closest to the majors</b> sorts by the chance of MLB time soon. <b>Best performance for age</b> uses his ${D.season} percentile against players his age at his level. A model view, not a scouting list.</p>
   ${tabs}<div class="card scroll"><table class="tbl">${head}${rows||`<tr><td colspan=9 class=muted>No players yet.</td></tr>`}</table></div>`;
 }
 function player(id){
@@ -231,7 +242,7 @@ function player(id){
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
-  ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the 2024–2026 data yet (for example a new signing or draftee).</div>`}
+  ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the ${yrs()[0]}–${yrs()[1]} data yet (for example a new signing or draftee).</div>`}
   ${outlookCard(p)}${blueprintCard(p)}${projCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
   <p class="muted" style="margin-top:14px">wRC+ is park-adjusted. WAR follows the Braves Blueprint formulas; fielding isn't included yet.</p>`;
 }
@@ -247,7 +258,7 @@ function compare(q){
   const u=new URLSearchParams(q||""), a=byId[u.get("a")], b=byId[u.get("b")], lvl=u.get("lvl")||"AA";
   const col=p=>{ if(!p) return `<div class="card muted">Pick a player above.</div>`;
     const hr=latest(p,"hit"), pr=latest(p,"pit"), ad=[...((p.adj||{}).hit||[]),...((p.adj||{}).pit||[])][0];
-    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}${p.outlook&&p.outlook.level!=="MLB"?` · ETA ${p.outlook.eta_estimated?p.outlook.eta+"+":p.outlook.eta} · ${pc(p.outlook.p_two)} MLB by ${D.season+2}`:""}</p>
+    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}${p.outlook&&p.outlook.fv!=null?` · <b>FV ${p.outlook.fv}</b>`:""}${p.outlook&&p.outlook.p?` · ETA ${p.outlook.eta} · ${pc(p.outlook.p["4"])} MLB by ${D.season+4}`:""}</p>
     ${hr.length?`<div class="scroll"><table class="tbl">${HIT_H}${hr.map(r=>hitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
     ${pr.length?`<div class="scroll"><table class="tbl">${PIT_H}${pr.map(r=>pitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
     ${ad?`<p style="margin:10px 0 0"><b>At ${lvl}:</b> K% ${f1(ad[lvl+"_K%"])}, BB% ${f1(ad[lvl+"_BB%"])}, HR% ${f2(ad[lvl+"_HR%"])} <span class="muted">(from his ${ad.level} line)</span></p>`:""}</div>`};
