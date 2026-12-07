@@ -42,6 +42,14 @@ select,input.f{font-size:15px;padding:7px 8px;border:1px solid var(--line);borde
 .depth td a{display:block}
 footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--ink3);font-size:12px}
 .hi{color:var(--good);font-weight:600}.lo{color:var(--bad)}
+.sk{display:grid;grid-template-columns:118px 62px 1fr 34px;gap:6px 8px;align-items:center;font-size:14px}
+.sk .v{text-align:right;font-variant-numeric:tabular-nums}
+.pb{height:10px;background:#E4E9F2;border-radius:99px;overflow:hidden}
+.pb i{display:block;height:100%;border-radius:99px}
+.sk .n{text-align:right;font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;cursor:pointer}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 </style>
 </head>
 <body>
@@ -92,13 +100,32 @@ function adjTable(p){
   }
   return out.join("");
 }
+const SK={hit:[["wRC+","Overall hitting (wRC+)",v=>Math.round(v)],["K%","Strikeout rate",v=>(100*v).toFixed(1)+"%"],["BB%","Walk rate",v=>(100*v).toFixed(1)+"%"],["ISO","Power (ISO)",v=>v.toFixed(3).replace(/^0\./,".")],["HR/FB","HR per fly ball",v=>(100*v).toFixed(1)+"%"],["PullAir%","Pulled air balls",v=>(100*v).toFixed(1)+"%"],["LD%","Line drives",v=>(100*v).toFixed(1)+"%"],["BABIP","BABIP",v=>v.toFixed(3).replace(/^0\./,".")],["BsR600","Baserunning (per 600 PA)",v=>(v>0?"+":"")+v.toFixed(1)],["GB%","Ground balls*",v=>(100*v).toFixed(1)+"%"],["FB%","Fly balls*",v=>(100*v).toFixed(1)+"%"],["Pull%","Pull rate*",v=>(100*v).toFixed(1)+"%"]],
+ pit:[["K-BB%","Strikeouts minus walks",v=>(100*v).toFixed(1)+"%"],["K%","Strikeout rate",v=>(100*v).toFixed(1)+"%"],["BB%","Walk rate",v=>(100*v).toFixed(1)+"%"],["HR%","Home runs allowed",v=>(100*v).toFixed(1)+"%"],["GB%","Ground balls",v=>(100*v).toFixed(1)+"%"],["BABIP","BABIP allowed",v=>v.toFixed(3).replace(/^0\./,".")],["FIP","FIP",v=>v.toFixed(2)],["xFIP","xFIP",v=>v.toFixed(2)]]};
+const DESC=new Set(["GB%|hit","FB%|hit","Pull%|hit"]);
+const pcol=x=>x>=80?"#1F7A4D":x>=60?"#5E9E7C":x>=40?"#8E9AB0":x>=20?"#D27A8E":"#B00E37";
+let skSel={};
+function skillCard(p){
+  const rows=[...p.hit.map(r=>["hit",r]),...p.pit.map(r=>["pit",r])].filter(([,r])=>r.pct);
+  if(!rows.length) return `<div class="card" style="margin-bottom:14px"><h2>Skill profile</h2><p class="muted">Needs 100+ plate appearances (hitters) or 100+ batters faced (pitchers) in a season at one level.</p></div>`;
+  const order=p.role==="P"?["pit","hit"]:["hit","pit"];
+  rows.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])||b[1].season-a[1].season||LV.indexOf(a[1].level)-LV.indexOf(b[1].level));
+  const k=Math.min(skSel[p.id]||0,rows.length-1), [role,r]=rows[k], m=r.pct.m, av=r.pct.age_vs_level;
+  const tabs=rows.length>1?`<div class="tabs">${rows.map(([ro,x],i)=>`<button class="${i===k?"on":""}" onclick="skSel[${p.id}]=${i};route()">${x.season} ${x.level}${rows.some(y=>y[0]!==ro)?(ro==="hit"?" hitting":" pitching"):""}</button>`).join("")}</div>`:"";
+  const lines=SK[role].filter(([key])=>m[key]).map(([key,lab,fmt])=>{const [v,lv,ag]=m[key], d=DESC.has(key+"|"+role), x=ag??lv;
+    return `<span>${lab}</span><span class="v">${fmt(v)}</span><span class="pb"><i style="width:${Math.max(x,2)}%;background:${d?"#8E9AB0":pcol(x)}"></i></span><span class="n" title="Level percentile ${lv}">${x}</span>`}).join("");
+  return `<div class="card" style="margin-bottom:14px"><h2>Skill profile: ${r.season} ${r.level}</h2>
+  <p class="muted" style="margin-top:0">Percentile against players <b>his age</b> at ${r.level} in ${r.season} (all organizations, 100+ ${role==="hit"?"PA":"batters faced"}). 50 is average, higher is better.${av!=null?` He was <b>${Math.abs(av).toFixed(1)} years ${av<0?"younger":"older"}</b> than the typical player at this level.`:""}</p>
+  ${tabs}<div class="sk">${lines}</div>
+  ${role==="hit"?`<p class="muted" style="margin-bottom:0">* Batted-ball style, not good or bad on its own. Shown in gray.</p>`:""}</div>`;
+}
 function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
   ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the 2024–2026 data yet (for example a new signing or draftee).</div>`}
-  ${p.role==="P"?P+H:H+P}${adjTable(p)}
+  ${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
   <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. Projections and the development Blueprint are coming.</p>`;
 }
 
