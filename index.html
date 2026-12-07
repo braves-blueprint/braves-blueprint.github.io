@@ -18,8 +18,9 @@ nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{color:#DCE6FA;padding:6px 10px;border-radius:8px;font-size:14px}
 nav a.on{background:var(--red);color:#fff;text-decoration:none}
 .search{position:relative;flex:1 1 220px;max-width:320px}
+.cmp{display:inline-block;width:260px;max-width:100%;margin:0 6px 6px 0;vertical-align:top}.cmp input{width:100%}
 .search input{width:100%;padding:8px 10px;border-radius:8px;border:0;font-size:15px}
-.results{position:absolute;top:40px;left:0;right:0;background:#fff;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:320px;overflow:auto}
+.results{position:absolute;z-index:20;top:40px;left:0;right:0;background:#fff;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:320px;overflow:auto}
 .results a{display:block;padding:8px 10px;color:var(--ink);border-bottom:1px solid var(--line)}
 main{max-width:1100px;margin:0 auto;padding:16px}
 h1{font-size:26px;margin:4px 0 2px}h2{font-size:18px;margin:0 0 8px}
@@ -73,7 +74,7 @@ function home(){
     return `<div class="card"><h2><span class="lvl">${lvl}</span>${esc(team)}</h2>
       <div class="scroll"><table class="tbl"><tr><th>Top hitters</th><th>PA</th><th>wOBA</th><th>wRC+</th></tr>${hs.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(r["wRC+"])}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified hitters</td></tr>`}</table></div>
       <div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Top pitchers</th><th>IP</th><th>K-BB%</th><th>FIP</th></tr>${ps.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${ip(r.IP)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${f2(r.FIP)}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified pitchers</td></tr>`}</table></div></div>`}).join("");
-  return `<h1>Farm system</h1><p class="sub">Every Braves affiliate in ${D.season}, from Atlanta to the DSL. Top five by wRC+ (60+ PA) and FIP (60+ batters faced).</p><div class="grid">${cards}</div>`;
+  return `<h1>Farm system</h1><p class="sub">Every Braves affiliate in ${D.season}, from Atlanta to the DSL, showing players currently in the organization. Top five by wRC+ (60+ PA) and FIP (60+ batters faced).</p><div class="grid">${cards}</div>`;
 }
 
 function adjTable(p){
@@ -95,12 +96,18 @@ function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
-  return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
+  return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
+  ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the 2024–2026 data yet (for example a new signing or draftee).</div>`}
   ${p.role==="P"?P+H:H+P}${adjTable(p)}
   <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. Projections and the development Blueprint are coming.</p>`;
 }
 
-function picker(name,sel){return `<select class="f" onchange="setCmp('${name}',this.value)"><option value="">Choose a player…</option>${D.players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${String(p.id)===String(sel)?" selected":""}>${esc(p.name)} (${p.pos}, ${p.level||"–"})</option>`).join("")}</select>`}
+function picker(name,sel){const p=byId[sel];return `<span class="search cmp"><input class="f" placeholder="${name==="a"?"First":"Second"} player: type a name" value="${p?esc(p.name):""}" oninput="cmpFind(this,'${name}')" onfocus="this.select()" autocomplete="off"><span class="results" hidden></span></span>`}
+function cmpFind(el,k){const v=el.value.trim().toLowerCase(), r=el.nextElementSibling;
+  if(v.length<2){r.hidden=true;return}
+  const m=D.players.filter(p=>p.name.toLowerCase().includes(v)).slice(0,10);
+  r.innerHTML=m.map(p=>`<a href="#" onclick="setCmp('${k}',${p.id});return false">${esc(p.name)} <span class=muted>${p.pos} · ${p.level||"–"}</span></a>`).join("")||`<a class=muted>No match</a>`;
+  r.hidden=false}
 function setCmp(k,v){const u=new URLSearchParams(location.hash.split("?")[1]||"");u.set(k,v);location.hash="#/compare?"+u}
 function compare(q){
   const u=new URLSearchParams(q||""), a=byId[u.get("a")], b=byId[u.get("b")], lvl=u.get("lvl")||"AA";
@@ -118,9 +125,9 @@ function compare(q){
 function depth(){
   const POS=["C","1B","2B","3B","SS","LF","CF","RF","DH","P"];
   const norm=p=>p.pos==="TWP"?"P":(["OF"].includes(p.pos)?"CF":p.pos);
-  const cell=(lvl,pos)=>D.players.filter(p=>p.level===lvl&&norm(p)===pos).sort((a,b)=>(a.age??99)-(b.age??99)).map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.age??""}</span></a>`).join("")||`<span class=muted>–</span>`;
+  const cell=(lvl,pos)=>D.players.filter(p=>p.level===lvl&&norm(p)===pos).sort((a,b)=>(a.age??99)-(b.age??99)).map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.age??""}${p.forty?" · 40":""}</span></a>`).join("")||`<span class=muted>–</span>`;
   const lv=LV.filter(l=>D.players.some(p=>p.level===l));
-  return `<h1>Depth chart by position</h1><p class="sub">Every Braves player by primary position and current level (${D.season}), youngest first. Projected arrival dates come with the projection model.</p>
+  return `<h1>Depth chart by position</h1><p class="sub">Everyone in the Braves organization as of ${esc(D.asof)}, by position and current assignment, youngest first. <b>40</b> = on the 40-man roster. Players on the 40-man are shown at the highest level they reached in ${D.season}. Projected arrival dates come with the projection model.</p>
   <div class="card scroll"><table class="tbl depth"><tr><th style="text-align:left">Pos</th>${lv.map(l=>`<th style="text-align:left">${l}</th>`).join("")}</tr>
   ${POS.map(ps=>`<tr><td><b>${ps}</b></td>${lv.map(l=>`<td>${cell(l,ps)}</td>`).join("")}</tr>`).join("")}</table></div>`;
 }
@@ -145,7 +152,7 @@ $("#q").addEventListener("input",e=>{
   r.innerHTML=m.map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.pos} · ${p.level||""}</span></a>`).join("")||`<a class=muted>No match</a>`;
   r.hidden=false;
 });
-document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("#res").hidden=true});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))document.querySelectorAll(".results").forEach(r=>r.hidden=true)});
 window.addEventListener("hashchange",()=>{$("#res").hidden=true;$("#q").value="";route()});
 
 fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
