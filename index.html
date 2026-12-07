@@ -66,7 +66,7 @@ footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--ink3);font-size:1
 <body>
 <header><div class="bar">
   <a class="brand" href="#/">BRAVES <span>/</span> BLUEPRINT</a>
-  <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/compare">Compare</a></nav>
+  <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/prospects">Prospect board</a><a href="#/compare">Compare</a></nav>
   <div class="search"><input id="q" placeholder="Search players" autocomplete="off"><div class="results" id="res" hidden></div></div>
 </div></header>
 <main id="app"><p class="muted">Loading…</p></main>
@@ -80,18 +80,19 @@ const ip=v=>{if(v==null)return"–";const o=Math.round(v*3);return Math.floor(o/
 const pct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"–";
 const plink=p=>`<a href="#/player/${p.id}">${esc(p.name)}</a>`;
 
-function hitRow(r,first){return `<tr><td>${first}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(r["wRC+"])}</td><td>${pct(r.K,r.PA)}</td><td>${pct(r.BB,r.PA)}</td><td>${r.HR}</td><td>${r.SB}</td><td>${f1(r.BsR)}</td></tr>`}
-const HIT_H=`<tr><th>Season / level</th><th>PA</th><th>wOBA</th><th>wRC+</th><th>K%</th><th>BB%</th><th>HR</th><th>SB</th><th>BsR</th></tr>`;
-function pitRow(r,first){return `<tr><td>${first}</td><td>${ip(r.IP)}</td><td>${r.BF}</td><td>${pct(r.K,r.BF)}</td><td>${pct(r.BB,r.BF)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${r.HR}</td><td>${f2(r.FIP)}</td><td>${f2(r.xFIP)}</td></tr>`}
-const PIT_H=`<tr><th>Season / level</th><th>IP</th><th>BF</th><th>K%</th><th>BB%</th><th>K-BB%</th><th>HR</th><th>FIP</th><th>xFIP</th></tr>`;
+const wrc=r=>r["wRC+_park"]??r["wRC+"];
+function hitRow(r,first){return `<tr><td>${first}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(wrc(r))}</td><td>${pct(r.K,r.PA)}</td><td>${pct(r.BB,r.PA)}</td><td>${r.HR}</td><td>${r.SB}</td><td>${f1(r.BsR)}</td><td>${f1(r.WAR)}</td></tr>`}
+const HIT_H=`<tr><th>Season / level</th><th>PA</th><th>wOBA</th><th>wRC+</th><th>K%</th><th>BB%</th><th>HR</th><th>SB</th><th>BsR</th><th>WAR</th></tr>`;
+function pitRow(r,first){return `<tr><td>${first}</td><td>${ip(r.IP)}</td><td>${r.BF}</td><td>${pct(r.K,r.BF)}</td><td>${pct(r.BB,r.BF)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${r.HR}</td><td>${f2(r.FIP)}</td><td>${f2(r.xFIP)}</td><td>${f2(r.SIERA)}</td><td>${f1(r.WAR)}</td></tr>`}
+const PIT_H=`<tr><th>Season / level</th><th>IP</th><th>BF</th><th>K%</th><th>BB%</th><th>K-BB%</th><th>HR</th><th>FIP</th><th>xFIP</th><th>SIERA</th><th>WAR</th></tr>`;
 
 function latest(p,role){return (p[role]||[]).filter(r=>r.season===D.season&&r.braves)}
 function home(){
   const cards=D.affiliates.map(([lvl,team])=>{
-    const hs=D.players.flatMap(p=>latest(p,"hit").filter(r=>r.level===lvl&&r.team===team&&r.PA>=60).map(r=>({p,r}))).sort((a,b)=>b.r["wRC+"]-a.r["wRC+"]).slice(0,5);
+    const hs=D.players.flatMap(p=>latest(p,"hit").filter(r=>r.level===lvl&&r.team===team&&r.PA>=60).map(r=>({p,r}))).sort((a,b)=>wrc(b.r)-wrc(a.r)).slice(0,5);
     const ps=D.players.flatMap(p=>latest(p,"pit").filter(r=>r.level===lvl&&r.team===team&&r.BF>=60).map(r=>({p,r}))).sort((a,b)=>a.r.FIP-b.r.FIP).slice(0,5);
     return `<div class="card"><h2><span class="lvl">${lvl}</span>${esc(team)}</h2>
-      <div class="scroll"><table class="tbl"><tr><th>Top hitters</th><th>PA</th><th>wOBA</th><th>wRC+</th></tr>${hs.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(r["wRC+"])}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified hitters</td></tr>`}</table></div>
+      <div class="scroll"><table class="tbl"><tr><th>Top hitters</th><th>PA</th><th>wOBA</th><th>wRC+</th></tr>${hs.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(wrc(r))}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified hitters</td></tr>`}</table></div>
       <div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Top pitchers</th><th>IP</th><th>K-BB%</th><th>FIP</th></tr>${ps.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${ip(r.IP)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${f2(r.FIP)}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified pitchers</td></tr>`}</table></div></div>`}).join("");
   return `<h1>Farm system</h1><p class="sub">Every Braves affiliate in ${D.season}, from Atlanta to the DSL, showing players currently in the organization. Top five by wRC+ (60+ PA) and FIP (60+ batters faced).</p><div class="grid">${cards}</div>`;
 }
@@ -170,7 +171,7 @@ function projCard(p){
   const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
   let body="";
   if(role==="pit"&&x.withheld){
-    body=`<p class="muted">Not published for pitchers whose latest level is ${esc(x.level)}. When we tested the model on 2026, pitcher projections from Single-A and the complex leagues were less accurate than simply using the level average, so we don't show them yet.</p>`;
+    body=`<p class="muted">Not published for pitchers whose latest level is ${esc(x.level)}. When we tested the model on 2026, pitcher projections from this level were less accurate than simply using the level average, so we don't show them yet.</p>`;
   } else if(role==="hit"){
     const low=["A","FCL","ACL","DSL"].includes(x.level), t=M.hit||{};
     body=`<h3>At ${esc(x.level)} (his ${x.recent_season} level)</h3><div class="pj">${box(P1(x["lvl_K%"]),"Strikeout rate")}${box(P1(x["lvl_BB%"]),"Walk rate")}${box(P1(x["lvl_HR%"]),"HR per PA")}</div>
@@ -186,14 +187,53 @@ function projCard(p){
   return `<div class="card bp" style="margin-bottom:14px;border-top-color:var(--navy)"><h2>${yr} projection</h2>
   <p class="muted" style="margin-top:0">Next-season outlook from his last three seasons, adjusted for level, age and regression to the average. Playing time is a simple estimate, not a roster prediction.</p>${body}</div>`;
 }
+const riskCol={Low:"#1F7A4D",Medium:"#8a5a00",High:"#B00E37",Extreme:"#B00E37"};
+const pc=v=>v==null?"–":Math.round(100*v)+"%";
+function outlookCard(p){
+  const o=p.outlook; if(!o) return "";
+  const yr=(D.extra_meta||{}).outlook_season||D.season;
+  const eta=o.eta==="Arrived"?"Arrived":(o.eta_estimated?o.eta+"+":o.eta);
+  const ev=((D.extra_meta||{}).outlook_evidence||{})[o.role]?.[o.level];
+  return `<div class="card bp" style="margin-bottom:14px;border-top-color:#1F7A4D"><h2>Path to the majors</h2>
+  <p class="muted" style="margin-top:0">How players like him have actually moved through the minors, ${yr-2}–${yr}, across every organization.</p>
+  <div class="pj">${o.level!=="MLB"?`<div><b>${pc(o.p_next)}</b><span>Chance of MLB time in ${yr+1}</span></div><div><b>${pc(o.p_two)}</b><span>Chance by ${yr+2}</span></div>`:""}
+  <div><b>${eta}</b><span>${o.level==="MLB"?"Reached the majors":"Estimated MLB arrival"}</span></div>
+  <div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk (distance from MLB)</span></div>
+  ${o.proj_war!=null?`<div><b>${f1(o.proj_war)}</b><span>Projected ${yr+1} WAR, MLB-equivalent</span></div>`:""}</div>
+  ${o.level!=="MLB"&&ev&&ev.n_next?`<p class="ev">At ${esc(o.level)}, ${Math.round(100*ev.next)}% of ${ev.n_next.toLocaleString()} players with 100+ ${o.role==="hit"?"PA":"batters faced"} reached the majors the next season. His chance adjusts that for his age and how he performed.</p>`:""}
+  ${o.eta_estimated?`<p class="ev">Arrival beyond ${yr+2} assumes about one level per season.</p>`:""}
+  <p class="muted" style="margin:10px 0 0">Future Value (FV) and peak value are coming once the model can be checked against full careers.</p></div>`;
+}
+function perfFor(p){
+  const role=p.role==="P"?"pit":"hit", key=role==="hit"?"wRC+":"K-BB%";
+  const r=(p[role]||[]).filter(x=>x.season===D.season&&x.pct&&x.pct.m[key]).sort((a,b)=>(b.PA??b.BF??0)-(a.PA??a.BF??0))[0];
+  return r?{pct:r.pct.m[key][2]??r.pct.m[key][1],level:r.level,stat:role==="hit"?"wRC+ for age":"K-BB% for age"}:null;
+}
+let tpTab="close";
+function prospects(){
+  const pros=D.players.filter(p=>p.outlook&&p.outlook.prospect&&p.outlook.level!=="MLB");
+  const tabs=`<div class="tabs"><button class="${tpTab==="close"?"on":""}" onclick="tpTab='close';route()">Closest to the majors</button><button class="${tpTab==="perf"?"on":""}" onclick="tpTab='perf';route()">Best performance for age</button></div>`;
+  let head,rows;
+  if(tpTab==="close"){
+    const list=pros.filter(p=>p.outlook.p_two!=null).sort((a,b)=>b.outlook.p_two-a.outlook.p_two||b.outlook.p_next-a.outlook.p_next).slice(0,40);
+    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>MLB ${D.season+1}</th><th>By ${D.season+2}</th><th>ETA</th><th>Risk</th></tr>`;
+    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td>${pc(o.p_next)}</td><td><b>${pc(o.p_two)}</b></td><td>${o.eta_estimated?o.eta+"+":o.eta}</td><td style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</td></tr>`}).join("");
+  } else {
+    const list=pros.map(p=>({p,f:perfFor(p)})).filter(x=>x.f).sort((a,b)=>b.f.pct-a.f.pct).slice(0,40);
+    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>Measure</th><th>Pct for age</th></tr>`;
+    rows=list.map(({p,f},i)=>`<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(f.level)}</td><td>${f.stat}</td><td><b>${f.pct}</b></td></tr>`).join("");
+  }
+  return `<h1>Prospect board</h1><p class="sub">Braves prospects (under 130 MLB PA and 50 MLB innings), ranked two ways from game data. <b>Closest to the majors</b> uses how often similar players reached MLB. <b>Best performance for age</b> uses each player's ${D.season} percentile against players his age at his level (wRC+ for hitters, K-BB% for pitchers; 100+ PA or batters faced). A model view, not a scouting list.</p>
+  ${tabs}<div class="card scroll"><table class="tbl">${head}${rows||`<tr><td colspan=9 class=muted>No players yet.</td></tr>`}</table></div>`;
+}
 function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
   ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the 2024–2026 data yet (for example a new signing or draftee).</div>`}
-  ${blueprintCard(p)}${projCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
-  <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. The career outlook (arrival, WAR, FV) is coming.</p>`;
+  ${outlookCard(p)}${blueprintCard(p)}${projCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
+  <p class="muted" style="margin-top:14px">wRC+ is park-adjusted. WAR follows the Braves Blueprint formulas; fielding isn't included yet.</p>`;
 }
 
 function picker(name,sel){const p=byId[sel];return `<span class="search cmp"><input class="f" placeholder="${name==="a"?"First":"Second"} player: type a name" value="${p?esc(p.name):""}" oninput="cmpFind(this,'${name}')" onfocus="this.select()" autocomplete="off"><span class="results" hidden></span></span>`}
@@ -207,7 +247,7 @@ function compare(q){
   const u=new URLSearchParams(q||""), a=byId[u.get("a")], b=byId[u.get("b")], lvl=u.get("lvl")||"AA";
   const col=p=>{ if(!p) return `<div class="card muted">Pick a player above.</div>`;
     const hr=latest(p,"hit"), pr=latest(p,"pit"), ad=[...((p.adj||{}).hit||[]),...((p.adj||{}).pit||[])][0];
-    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}</p>
+    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}${p.outlook&&p.outlook.level!=="MLB"?` · ETA ${p.outlook.eta_estimated?p.outlook.eta+"+":p.outlook.eta} · ${pc(p.outlook.p_two)} MLB by ${D.season+2}`:""}</p>
     ${hr.length?`<div class="scroll"><table class="tbl">${HIT_H}${hr.map(r=>hitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
     ${pr.length?`<div class="scroll"><table class="tbl">${PIT_H}${pr.map(r=>pitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
     ${ad?`<p style="margin:10px 0 0"><b>At ${lvl}:</b> K% ${f1(ad[lvl+"_K%"])}, BB% ${f1(ad[lvl+"_BB%"])}, HR% ${f2(ad[lvl+"_HR%"])} <span class="muted">(from his ${ad.level} line)</span></p>`:""}</div>`};
@@ -233,6 +273,7 @@ function route(){
   if(parts[0]==="player") html=player(parts[1]);
   else if(parts[0]==="compare") html=compare(q);
   else if(parts[0]==="depth") html=depth();
+  else if(parts[0]==="prospects") html=prospects();
   else html=home();
   $("#app").innerHTML=html;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#/"+(parts[0]||"")||(a.getAttribute("href")==="#/"&&!parts[0])));
@@ -251,7 +292,7 @@ window.addEventListener("hashchange",()=>{$("#res").hidden=true;$("#q").value=""
 
 fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   D=d; D.players.forEach(p=>byId[p.id]=p);
-  $("#foot").innerHTML=`Data through ${esc(D.asof)}. All stats are computed by Braves Blueprint from MLB play-by-play. wRC+ uses a neutral park for now.`;
+  $("#foot").innerHTML=`Data through ${esc(D.asof)}. All stats are computed by Braves Blueprint from MLB play-by-play. wRC+ is park-adjusted.`;
   route();
 }).catch(()=>{$("#app").innerHTML=`<h1>Braves Blueprint</h1><p class="sub">The data is being prepared. Check back soon.</p>`});
 </script>
