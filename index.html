@@ -212,17 +212,18 @@ const yrs=()=>{const ss=Object.keys(D.league||{}).map(k=>+k.split("|")[0]);retur
 const fvCol=f=>f>=60?"#1D7048":f>=50?"#1B4EA0":f>=45?"#41526F":"#6A7A95";
 const riskCol={Low:"#1F7A4D",Medium:"#8a5a00",High:"#B00E37",Extreme:"#B00E37"};
 const pc=v=>v==null?"–":Math.round(100*v)+"%";
-const etaOf=o=>!o?"–":o.eta==="Arrived"?"Arrived":(o.eta_if??o.eta??"–");
+const etaOf=o=>!o?"–":o.eta==="Arrived"?(o.returning&&o.prospect?"Debuted":"Arrived"):(o.eta_if??o.eta??"–");
 function outlookCard(p){
   const o=p.outlook; if(!o) return "";
   const yr=(D.extra_meta||{}).outlook_season||D.season, P=o.p||{}, by=o.p_by||yr+4;
   const val=((D.extra_meta||{}).outlook_validation||{})[o.role]||{};
   const v4=val["4"], vr=val["regular"], ve=val.eta;
   const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
-  const ret=o.returning&&o.level!=="MLB";
+  const deb=o.returning&&o.prospect&&o.level!=="MLB", ret=o.returning&&!o.prospect&&o.level!=="MLB";
   const fv=o.fv!=null&&!ret?`<div class="fv" style="color:${fvCol(o.fv)}">${o.fv}<small>Model FV</small></div>`:"";
   let lead;
   if(o.level==="MLB") lead=`<div class="eta">Arrived<small>In the majors</small></div>`;
+  else if(deb&&o.p) lead=`<div class="eta">${o.eta_established??"–"}<small>${o.eta_established==="Long shot"?"Full MLB season":"Most likely first full MLB season"}</small></div><div class="eta" style="color:var(--blue)">${pc(P.e4)}<small>Chance of a full season by ${by}</small></div>${fv}<p>He has already debuted in the majors. A full season means 130 PA or 50 IP.</p>`;
   else if(ret) lead=`<div class="eta">${pc(P["1"])}<small>Back in MLB in ${yr+1}</small></div><p>He has already played in the majors. These are his odds of getting back.${o.prospect&&o.eta_established&&o.eta_established!=="Long shot"?` Most likely first full season (130 PA or 50 IP): <b>${o.eta_established}</b>.`:""}</p>`;
   else if(!o.p) lead=`<p>Not enough playing time in ${yr} for odds (needs 100 PA or batters faced).</p>`;
   else if(o.eta_if==="Long shot") lead=`<div class="eta">Long shot<small>${pc(P["4"])} chance of MLB by ${by}</small></div>${fv}<p>Fewer than 1 in 10 players like him reached the majors within four years.</p>`;
@@ -231,14 +232,15 @@ function outlookCard(p){
     lead=`<div class="eta">${e}<small>ETA if he makes it</small></div><div class="eta" style="color:var(--blue)">${pc(P["4"])}<small>Chance of MLB by ${by}</small></div>${fv}
     <p>${est&&est!=="Long shot"?`Most likely first full season (130 PA or 50 IP): <b>${est}</b>.`:`A full MLB season (130 PA or 50 IP) by ${by} is a long shot.`}</p>`;
   }
-  const odds=o.level!=="MLB"&&o.p?`${ret?"":box(pc(P["1"]),"MLB time in "+(yr+1))}${box(pc(P["2"]),(ret?"Back in MLB by ":"MLB by ")+(yr+2))}${P.e4!=null?box(pc(P.e4),"Full MLB season by "+by):""}${box(pc(P.contrib),"A 1+ WAR season by "+by)}${box(pc(P.regular),"A 2+ WAR season (regular)")}${box(pc(P.star),"A 4+ WAR season (star)")}
+  const back=ret||deb;
+  const odds=o.level!=="MLB"&&o.p?`${ret?"":box(pc(P["1"]),(back?"Back in MLB in ":"MLB time in ")+(yr+1))}${box(pc(P["2"]),(back?"Back in MLB by ":"MLB by ")+(yr+2))}${P.e4!=null?box(pc(P.e4),"Full MLB season by "+by):""}${box(pc(P.contrib),"A 1+ WAR season by "+by)}${box(pc(P.regular),"A 2+ WAR season (regular)")}${box(pc(P.star),"A 4+ WAR season (star)")}
   ${o.risk?`<div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk</span></div>`:""}`:"";
   const war=o.proj_war!=null?box(f1(o.proj_war),"Projected "+(yr+1)+" WAR, MLB-equivalent"):"";
   return `<div class="card bp" style="margin-bottom:14px"><h2>Career outlook</h2>
   <p class="muted" style="margin-top:0">Odds from what actually happened to minor leaguers like him (same level, age for the level and performance) since ${yrs()[0]}.</p>
   <div class="arr">${lead}</div>
   ${odds||war?`<div class="pj">${odds}${war}</div>`:""}
-  ${o.level!=="MLB"&&o.p&&!ret?`<p class="ev">The ETA is the year he'd most likely debut <i>if</i> he reaches the majors; the chance next to it is how likely that is.${ve&&ve.within_1!=null?` Tested on the ${ve.test_cohort} class: ${Math.round(ve.within_1*100)}% of players who made it debuted within a year of their ETA, and ${ve.long_shot_reached!=null?Math.round(ve.long_shot_reached*100)+"% of long shots made it.":""}`:""}</p>`:""}
+  ${o.level!=="MLB"&&o.p&&!ret&&!deb?`<p class="ev">The ETA is the year he'd most likely debut <i>if</i> he reaches the majors; the chance next to it is how likely that is.${ve&&ve.within_1!=null?` Tested on the ${ve.test_cohort} class: ${Math.round(ve.within_1*100)}% of players who made it debuted within a year of their ETA, and ${ve.long_shot_reached!=null?Math.round(ve.long_shot_reached*100)+"% of long shots made it.":""}`:""}</p>`:""}
   ${v4&&o.level!=="MLB"&&o.p?`<p class="ev">Accuracy check, trained only on earlier players: the model ranked who reached MLB within four years at an AUC of <b>${(v4.auc||0).toFixed(2)}</b>${vr&&vr.auc?` and who had a 2+ WAR season at <b>${vr.auc.toFixed(2)}</b>`:""} (0.5 is a coin flip, 1.0 is perfect).</p>`:""}
   ${o.fv==null&&o.level!=="MLB"&&["FCL","ACL","DSL"].includes(o.level)?`<p class="ev">FV isn't graded in the complex leagues or DSL: most players there are too far from MLB for a four-season window to judge.</p>`:""}
   ${o.level!=="MLB"&&!ret&&o.fv!=null?`<p class="muted" style="margin:10px 0 0">FV is a 20–80 model grade that turns these odds into the scouting scale. 50 means about a 1-in-5 chance of becoming a regular within four years; 60 means close to even odds. It comes from game data, not scouting.</p>`:""}</div>`;
