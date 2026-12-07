@@ -376,9 +376,10 @@ function lbTable(){
   <div class="card scroll" style="padding:6px 8px"><table class="tbl lbt"><tr><th>#</th><th>Player</th><th class="s${asc?" asc":""}" onclick="lbSort('${k}')">${(cols.find(c=>c[0]===k)||[,k])[1]}</th><th>Season</th><th>Level</th><th style="text-align:left">Team</th><th>Age</th>${cols.filter(c=>c[0]!==k).map(th).join("")}</tr>
   ${shown.map((x,i)=>{const sc=cols.find(c=>c[0]===k);return `<tr><td>${i+1}</td><td>${plink(x.p)}</td><td class="sc">${sc?sc[3](x.v[k]):"–"}</td><td>${x.r.season}</td><td>${x.r.level}</td><td style="text-align:left">${esc(x.r.team)}</td><td>${x.age??"–"}</td>${cols.filter(c=>c[0]!==k).map(c=>`<td>${c[3](x.v[c[0]])}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan=30 class=muted>No players match these filters.</td></tr>`}</table></div>`;
 }
-function lbSort(k){const r=LB.role; if(LB.sort[r]===k) LB.asc[r]=!LB.asc[r]; else {LB.sort[r]=k; const c=LBC[r].find(c=>c[0]===k); LB.asc[r]=!!(c&&c[4]);} $("#lbt").innerHTML=lbTable()}
+function lbSort(k){const r=LB.role; if(LB.sort[r]===k) LB.asc[r]=!LB.asc[r]; else lbBy(k); route()}
 function lbSet(key,val,full){LB[key]=val; if(full) route(); else $("#lbt").innerHTML=lbTable()}
-function lbCf(i,key,val){LB.cf[i][key]=val; $("#lbt").innerHTML=lbTable()}
+function lbBy(k){const r=LB.role; LB.sort[r]=k; const c=LBC[r].find(c=>c[0]===k); LB.asc[r]=!!(c&&c[4]);}
+function lbCf(i,key,val){LB.cf[i][key]=val; if(key==="k"){lbBy(val); route()} else $("#lbt").innerHTML=lbTable()}
 function leaders(){
   const role=LB.role, cols=LBC[role], ys=yrs(), seasons=[];for(let y=ys[1];y>=ys[0];y--) seasons.push(y);
   const opt=(v,l,cur)=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${l}</option>`;
@@ -386,8 +387,10 @@ function leaders(){
     <select class="f" onchange="lbCf(${i},'op',this.value)">${opt("ge","at least",f.op)}${opt("le","at most",f.op)}</select>
     <input class="f n" inputmode="decimal" placeholder="value" value="${esc(f.v)}" oninput="lbCf(${i},'v',this.value)">
     <button class="x" aria-label="Remove filter" onclick="LB.cf.splice(${i},1);route()">Remove</button></div>`).join("");
-  return `<h1>Leaderboards</h1><p class="sub">Every season line for players in the Braves organization since ${ys[0]}. Add a filter on any stat; type percentages as numbers (25 for 25%). Batted-ball stats, ISO and BABIP need 100+ PA or batters faced.</p>
+  return `<h1>Leaderboards</h1><p class="sub">Every season line for players in the Braves organization since ${ys[0]}. Pick a stat in <b>Top players by</b> to rank everyone on it, then narrow the list with the filters. Type percentages as numbers (25 for 25%). Batted-ball stats, ISO and BABIP need 100+ PA or batters faced.</p>
   <div class="lbf"><span class="seg"><button class="${role==="hit"?"on":""}" onclick="LB.role='hit';LB.cf=[];LB.min=100;route()">Hitting</button><button class="${role==="pit"?"on":""}" onclick="LB.role='pit';LB.cf=[];LB.min=100;route()">Pitching</button></span>
+  <label>Top players by<select class="f" onchange="lbBy(this.value);route()">${cols.map(c=>opt(c[0],c[1],LB.sort[role])).join("")}</select></label>
+  <label>Order<select class="f" onchange="LB.asc[LB.role]=this.value==='asc';route()">${opt("desc","Highest first",LB.asc[role]?"asc":"desc")}${opt("asc","Lowest first",LB.asc[role]?"asc":"desc")}</select></label>
   <label>Season<select class="f" onchange="lbSet('season',this.value)">${opt("","All",LB.season)}${seasons.map(y=>opt(y,y,LB.season)).join("")}</select></label>
   <label>Level<select class="f" onchange="lbSet('level',this.value)">${opt("","All",LB.level)}${LV.map(l=>opt(l,l,LB.level)).join("")}</select></label>
   <label>Teams<select class="f" onchange="lbSet('scope',this.value)">${opt("braves","Braves affiliates",LB.scope)}${opt("all","All career stops",LB.scope)}</select></label>
@@ -395,7 +398,7 @@ function leaders(){
   ${role==="hit"?`<label>Position<select class="f" onchange="lbSet('pos',this.value)">${opt("","All",LB.pos)}${Object.keys(POSG).map(p=>opt(p,p,LB.pos)).join("")}</select></label>`:""}
   <label>Max age<input class="f n" inputmode="numeric" placeholder="any" value="${esc(LB.age)}" oninput="lbSet('age',this.value)"></label>
   <label>Player<input class="f" style="width:150px" placeholder="Name" value="${esc(LB.q)}" oninput="lbSet('q',this.value)"></label></div>
-  ${cf}<p style="margin:0 0 12px"><button class="addf" onclick="LB.cf.push({k:'${role==="hit"?"wRC+":"K-BB%"}',op:'ge',v:''});route()">+ Add a stat filter</button></p>
+  ${cf}<p style="margin:0 0 12px"><button class="addf" onclick="LB.cf.push({k:LB.sort[LB.role],op:LBC[LB.role].find(c=>c[0]===LB.sort[LB.role])?.[4]?'le':'ge',v:''});route()">+ Add a stat filter</button></p>
   <div id="lbt">${lbTable()}</div>`;
 }
 
