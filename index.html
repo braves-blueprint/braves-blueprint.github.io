@@ -57,6 +57,10 @@ footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--ink3);font-size:1
 .goal{background:#EEF2F8;border-radius:10px;padding:12px;margin-top:4px}
 .goal .big{font-size:20px;font-weight:800;color:var(--navy)}
 .ev{font-size:13px;color:var(--ink2);margin:6px 0 0}
+.pj{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
+.pj div{background:#EEF2F8;border-radius:10px;padding:8px 10px}
+.pj b{display:block;font-size:19px;color:var(--navy)}
+.pj span{font-size:12px;color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -158,14 +162,38 @@ function blueprintCard(p){
   <h3>Carrying skills</h3>${carry}${gap}${goal}${note}
   <p class="muted" style="margin:12px 0 0">Built from game data only. It isn't a scouting report or the Braves' development plan.</p></div>`;
 }
+function projCard(p){
+  const pr=p.proj||{}, M=D.proj_meta||{}, yr=M.season||D.season+1;
+  const role=(p.role==="P"&&pr.pit)?"pit":(pr.hit?"hit":(pr.pit?"pit":null));
+  if(!role||!M.season) return "";
+  const x=pr[role], P1=v=>v==null?"–":(100*v).toFixed(1)+"%";
+  const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  let body="";
+  if(role==="pit"&&x.withheld){
+    body=`<p class="muted">Not published for pitchers whose latest level is ${esc(x.level)}. When we tested the model on 2026, pitcher projections from Single-A and the complex leagues were less accurate than simply using the level average, so we don't show them yet.</p>`;
+  } else if(role==="hit"){
+    const low=["A","FCL","ACL","DSL"].includes(x.level), t=M.hit||{};
+    body=`<h3>At ${esc(x.level)} (his ${x.recent_season} level)</h3><div class="pj">${box(P1(x["lvl_K%"]),"Strikeout rate")}${box(P1(x["lvl_BB%"]),"Walk rate")}${box(P1(x["lvl_HR%"]),"HR per PA")}</div>
+    <h3>MLB-equivalent</h3><div class="pj">${box(f3(x.wOBA),"wOBA")}${box(i0(x["wRC+"]),"wRC+")}${box(f3(x.AVG)+" / "+f3(x.OBP),"AVG / OBP")}${box(P1(x["K%"]),"Strikeout rate")}${box(P1(x["BB%"]),"Walk rate")}${box(i0(x.PA)+" PA",(x.BsR>0?"+":"")+f1(x.BsR)+" baserunning runs")}</div>
+    ${low?`<p class="warn">Low confidence for the MLB-equivalent line: it translates from ${esc(x.level)} through several levels.</p>`:""}
+    <p class="ev">Tested on ${M.tested_on}: across ${t.players?.toLocaleString()} hitters, the model's average miss in wOBA was <b>${f3(t.woba_model)}</b>, compared with ${f3(t.woba_last)} using last season alone and ${f3(t.woba_mean)} using the level average.</p>`;
+  } else {
+    const t=(M.pit||{})[x.level]||{};
+    body=`<h3>At ${esc(x.level)} (his ${x.recent_season} level)</h3><div class="pj">${box(P1(x["lvl_K%"]),"Strikeout rate")}${box(P1(x["lvl_BB%"]),"Walk rate")}${box(P1(x["lvl_HR%"]),"HR per batter")}</div>
+    <h3>MLB-equivalent</h3><div class="pj">${box(f2(x.FIP),"FIP")}${box(P1(x["K%"]),"Strikeout rate")}${box(P1(x["BB%"]),"Walk rate")}${box(f1(x.IP)+" IP",x.role==="SP"?"Starter":"Reliever")}</div>
+    ${t.players?`<p class="ev">Tested on ${M.tested_on}: for ${t.players} pitchers coming from ${esc(x.level)}, the model's average miss in FIP at their level was <b>${f2(t.fip_model)}</b>, compared with ${f2(t.fip_last)} using last season alone and ${f2(t.fip_mean)} using the level average.</p>`:""}`;
+  }
+  return `<div class="card bp" style="margin-bottom:14px;border-top-color:var(--navy)"><h2>${yr} projection</h2>
+  <p class="muted" style="margin-top:0">Next-season outlook from his last three seasons, adjusted for level, age and regression to the average. Playing time is a simple estimate, not a roster prediction.</p>${body}</div>`;
+}
 function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
   ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the 2024–2026 data yet (for example a new signing or draftee).</div>`}
-  ${blueprintCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
-  <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. Projections and the career outlook are coming.</p>`;
+  ${blueprintCard(p)}${projCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
+  <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. The career outlook (arrival, WAR, FV) is coming.</p>`;
 }
 
 function picker(name,sel){const p=byId[sel];return `<span class="search cmp"><input class="f" placeholder="${name==="a"?"First":"Second"} player: type a name" value="${p?esc(p.name):""}" oninput="cmpFind(this,'${name}')" onfocus="this.select()" autocomplete="off"><span class="results" hidden></span></span>`}
