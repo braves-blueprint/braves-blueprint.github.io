@@ -4,74 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Braves Blueprint</title>
+<meta name="theme-color" content="#0C2350">
 <meta name="description" content="Braves Blueprint: stats, level-adjusted lines and depth charts for every player in the Atlanta Braves system.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0E2551;--navy2:#1C3F86;--red:#CE1141;--bg:#EEF2F8;--card:#fff;--ink:#0D1B33;--ink2:#44526B;--ink3:#7A869C;--line:#DCE3EE;--good:#1F7A4D;--bad:#B00E37}
+:root{--navy:#0C2350;--blue:#1B4EA0;--seam:#C8102E;--paper:#EEF3FA;--grid:rgba(27,78,160,.07);--card:#fff;--ink:#13233F;--ink2:#41526F;--ink3:#6A7A95;--line:#C9D6EA;--line2:#E1E8F3;--good:#1D7048;--bad:#B00E37}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
-a{color:var(--navy2);text-decoration:none}a:hover{text-decoration:underline}
-header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
-.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.brand{font-weight:800;font-size:20px;letter-spacing:.02em;color:#fff;margin-right:auto}
-.brand span{color:var(--red)}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{color:#DCE6FA;padding:6px 10px;border-radius:8px;font-size:14px}
-nav a.on{background:var(--red);color:#fff;text-decoration:none}
+body{margin:0;color:var(--ink);font:15px/1.5 Archivo,-apple-system,"Segoe UI",Roboto,sans-serif;font-variation-settings:"wdth" 100;font-variant-numeric:tabular-nums;
+ background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+a{color:var(--blue);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--seam);outline-offset:2px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--seam)}
+.bar{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.brand{margin-right:auto;display:block;color:#fff;text-decoration:none!important}#logo{display:block;font-weight:850;font-size:20px;font-variation-settings:"wdth" 78;line-height:46px}
+#logo.img{width:100px;height:46px;border-radius:3px;font-size:0;background-repeat:no-repeat;background-size:130% 165.8%;background-position:45.8% 88.3%}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:#CFDAF0;padding:6px 9px;font-size:14px;font-weight:600;border-bottom:2px solid transparent}
+nav a:hover{color:#fff;text-decoration:none}
+nav a.on{color:#fff;border-bottom-color:#fff;text-decoration:none}
 .search{position:relative;flex:1 1 220px;max-width:320px}
 .cmp{display:inline-block;width:260px;max-width:100%;margin:0 6px 6px 0;vertical-align:top}.cmp input{width:100%}
-.search input{width:100%;padding:8px 10px;border-radius:8px;border:0;font-size:15px}
-.results{position:absolute;z-index:20;top:40px;left:0;right:0;background:#fff;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:320px;overflow:auto}
-.results a{display:block;padding:8px 10px;color:var(--ink);border-bottom:1px solid var(--line)}
-main{max-width:1100px;margin:0 auto;padding:16px}
-h1{font-size:26px;margin:4px 0 2px}h2{font-size:18px;margin:0 0 8px}
-.sub{color:var(--ink2);margin:0 0 14px}
+.search input{width:100%;padding:8px 10px;border-radius:4px;border:1px solid #3A5A95;background:#16326A;color:#fff;font:inherit;font-size:15px}
+.search input::placeholder{color:#A9BAD9}
+.results{position:absolute;z-index:20;top:42px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 10px 30px rgba(12,35,80,.25);max-height:320px;overflow:auto}
+.results a{display:block;padding:9px 10px;color:var(--ink);border-bottom:1px solid var(--line2);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px 16px}
+h1,h2,.big{font-variation-settings:"wdth" 78;letter-spacing:-.005em}
+h1{font-size:30px;font-weight:850;line-height:1.1;margin:6px 0 6px;color:var(--navy)}
+h2{font-size:20px;font-weight:800;line-height:1.2;margin:0 0 8px;color:var(--navy)}
+.sub{color:var(--ink2);margin:0 0 16px;max-width:68ch}
+.hero{aspect-ratio:1657/970;margin:-2px 0 18px;border-radius:6px;overflow:hidden;border:1px solid var(--navy);background:var(--navy);line-height:0}
+.hero img{width:100%;height:auto;display:block}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:hidden}
-.lvl{display:inline-block;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 15px;overflow:hidden}
+.lvl{display:inline-block;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:3px;margin-right:8px;vertical-align:3px;font-variation-settings:"wdth" 100}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
-.tbl th{text-align:right;color:var(--ink3);font-weight:600;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-.tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{text-align:right;color:var(--ink3);font-weight:600;font-size:12.5px;padding:5px 6px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl td{text-align:right;padding:6px 6px;border-bottom:1px solid var(--line2);white-space:nowrap}
 .tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
 .scroll{overflow-x:auto}
 .muted{color:var(--ink3);font-size:13px}
-.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:12px;color:var(--ink2);margin:2px 4px 2px 0}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:3px;padding:1px 7px;font-size:12px;color:var(--ink2);margin:2px 4px 2px 0}
 .warn{color:#8a5a00;font-size:12px}
-select,input.f{font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+select,input.f{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:#fff;max-width:100%}
 .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .depth td{vertical-align:top;text-align:left;font-size:13px;min-width:110px}
-.depth td a{display:block}
-footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--ink3);font-size:12px}
+.depth td a{display:block;font-weight:500}
+footer{max-width:1100px;margin:0 auto;padding:18px 16px 28px;color:var(--ink3);font-size:12.5px}
 .hi{color:var(--good);font-weight:600}.lo{color:var(--bad)}
 .sk{display:grid;grid-template-columns:118px 62px 1fr 34px;gap:6px 8px;align-items:center;font-size:14px}
-.sk .v{text-align:right;font-variant-numeric:tabular-nums}
-.pb{height:10px;background:#E4E9F2;border-radius:99px;overflow:hidden}
-.pb i{display:block;height:100%;border-radius:99px}
+.sk .v{text-align:right}
+.pb{height:9px;background:var(--line2);border-radius:2px;overflow:hidden}
+.pb i{display:block;height:100%}
 .sk .n{text-align:right;font-weight:700}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
-.tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;cursor:pointer}
-.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.bp{border-top:4px solid var(--red)}
-.bp h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:14px 0 6px}
-.chip{display:inline-block;background:#E8F3EC;color:#14502F;border-radius:8px;padding:5px 9px;margin:0 6px 6px 0;font-size:14px}
-.gapbox{background:#FBEAEE;border-radius:10px;padding:10px 12px}
-.goal{background:#EEF2F8;border-radius:10px;padding:12px;margin-top:4px}
-.goal .big{font-size:20px;font-weight:800;color:var(--navy)}
-.ev{font-size:13px;color:var(--ink2);margin:6px 0 0}
-.pj{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
-.pj div{background:#EEF2F8;border-radius:10px;padding:8px 10px}
-.pj b{display:block;font-size:19px;color:var(--navy)}
+.tabs{display:flex;gap:16px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.tabs button{white-space:nowrap;font:inherit;font-size:14px;font-weight:600;color:var(--ink2);border:0;border-bottom:3px solid transparent;background:none;padding:6px 0;margin-bottom:-1px;cursor:pointer}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--seam)}
+.bp{border-left:4px solid var(--seam)}
+.bp h3{font-size:15px;font-weight:700;color:var(--navy);margin:14px 0 6px}
+.chip{display:inline-block;background:#E6F1EA;color:#14502F;border-radius:3px;padding:4px 8px;margin:0 6px 6px 0;font-size:14px}
+.gapbox{background:#FBEDF0;border-radius:4px;padding:10px 12px}
+.goal{background:var(--paper);border-radius:4px;padding:12px;margin-top:4px}
+.goal .big{font-size:21px;font-weight:850;color:var(--navy)}
+.ev{font-size:13px;color:var(--ink2);margin:8px 0 0;max-width:75ch}
+.pj{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;margin:8px 0;background:var(--line2);border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+.pj div{background:#fff;padding:8px 10px}
+.pj b{display:block;font-size:20px;color:var(--navy);font-variation-settings:"wdth" 78;font-weight:800}
 .pj span{font-size:12px;color:var(--ink3)}
+.arr{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding:10px 0 12px;border-bottom:1px solid var(--line2);margin-bottom:10px}
+.arr .eta{font-size:40px;line-height:1;font-weight:850;color:var(--navy);font-variation-settings:"wdth" 72}
+.arr .eta small{display:block;font-size:13px;font-weight:600;color:var(--ink3);font-variation-settings:"wdth" 100;margin-top:4px;letter-spacing:0}
+.arr .fv{font-size:40px;line-height:1;font-weight:850;font-variation-settings:"wdth" 72}
+.arr .fv small{display:block;font-size:13px;font-weight:600;color:var(--ink3);font-variation-settings:"wdth" 100;margin-top:4px}
+.arr p{margin:0;flex:1 1 220px;color:var(--ink2)}
+@media (max-width:560px){h1{font-size:26px}header{position:static}#logo.img{width:84px;height:38px}#logo{line-height:38px}.bar{padding:7px 12px;gap:6px 10px}.brand{order:1}.search{order:2;flex:1 1 150px}nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;margin:0 -4px}nav a{white-space:nowrap;font-size:13.5px;padding:6px 5px}main{padding:14px 12px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header><div class="bar">
-  <a class="brand" href="#/">BRAVES <span>/</span> BLUEPRINT</a>
+  <a class="brand" href="#/" aria-label="Braves Blueprint home"><span id="logo">Braves Blueprint</span></a>
   <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/prospects">Prospect board</a><a href="#/compare">Compare</a></nav>
   <div class="search"><input id="q" placeholder="Search players" autocomplete="off"><div class="results" id="res" hidden></div></div>
 </div></header>
 <main id="app"><p class="muted">Loading…</p></main>
 <footer id="foot"></footer>
 <script>
+const BANNER="IMG_9021.jpeg";
 const LV=["MLB","AAA","AA","High-A","A","FCL","ACL","DSL"], ADJ=["MLB","AAA","AA","High-A","A"];
 let D=null, byId={};
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -94,7 +115,7 @@ function home(){
     return `<div class="card"><h2><span class="lvl">${lvl}</span>${esc(team)}</h2>
       <div class="scroll"><table class="tbl"><tr><th>Top hitters</th><th>PA</th><th>wOBA</th><th>wRC+</th></tr>${hs.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(wrc(r))}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified hitters</td></tr>`}</table></div>
       <div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Top pitchers</th><th>IP</th><th>K-BB%</th><th>FIP</th></tr>${ps.map(({p,r})=>`<tr><td>${plink(p)}</td><td>${ip(r.IP)}</td><td>${pct(r.K-r.BB,r.BF)}</td><td>${f2(r.FIP)}</td></tr>`).join("")||`<tr><td colspan=4 class=muted>No qualified pitchers</td></tr>`}</table></div></div>`}).join("");
-  return `<h1>Farm system</h1><p class="sub">Every Braves affiliate in ${D.season}, from Atlanta to the DSL, showing players currently in the organization. Top five by wRC+ (60+ PA) and FIP (60+ batters faced).</p><div class="grid">${cards}</div>`;
+  return `<div class="hero"><img src="${BANNER}" alt="Braves Blueprint" width="1657" height="970" onerror="this.parentNode.remove()"></div><h1>Farm system</h1><p class="sub">Every Braves affiliate in ${D.season}, from Atlanta to the DSL, showing players currently in the organization. Top five by wRC+ (60+ PA) and FIP (60+ batters faced).</p><div class="grid">${cards}</div>`;
 }
 
 function adjTable(p){
@@ -188,27 +209,39 @@ function projCard(p){
   <p class="muted" style="margin-top:0">Next-season outlook from his last three seasons, adjusted for level, age and regression to the average. Playing time is a simple estimate, not a roster prediction.</p>${body}</div>`;
 }
 const yrs=()=>{const ss=Object.keys(D.league||{}).map(k=>+k.split("|")[0]);return ss.length?[Math.min(...ss),Math.max(...ss)]:[D.season,D.season]};
-const fvCol=f=>f>=60?"#1F7A4D":f>=50?"#1C3F86":f>=45?"#44526B":"#7A869C";
+const fvCol=f=>f>=60?"#1D7048":f>=50?"#1B4EA0":f>=45?"#41526F":"#6A7A95";
 const riskCol={Low:"#1F7A4D",Medium:"#8a5a00",High:"#B00E37",Extreme:"#B00E37"};
 const pc=v=>v==null?"–":Math.round(100*v)+"%";
+const etaOf=o=>!o?"–":o.eta==="Arrived"?"Arrived":(o.eta_if??o.eta??"–");
 function outlookCard(p){
   const o=p.outlook; if(!o) return "";
-  const yr=(D.extra_meta||{}).outlook_season||D.season, P=o.p||{};
-  const eta=o.eta==="Arrived"?"Arrived":(o.eta_estimated?o.eta:o.eta);
+  const yr=(D.extra_meta||{}).outlook_season||D.season, P=o.p||{}, by=o.p_by||yr+4;
   const val=((D.extra_meta||{}).outlook_validation||{})[o.role]||{};
-  const v4=val["4"], vr=val["regular"];
+  const v4=val["4"], vr=val["regular"], ve=val.eta;
   const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
-  const fvBlock=o.fv!=null?`<div style="min-width:86px;text-align:center"><div style="font-size:40px;font-weight:800;line-height:1;color:${fvCol(o.fv)}">${o.fv}</div><div class="muted">Model FV</div></div>`:"";
-  const odds=o.level!=="MLB"&&o.p?`${box(pc(P["1"]),"MLB time in "+(yr+1))}${box(pc(P["2"]),"MLB by "+(yr+2))}${box(pc(P["4"]),"MLB by "+(yr+4))}${box(pc(P.contrib),"A 1+ WAR season by "+(yr+4))}${box(pc(P.regular),"A 2+ WAR season (regular)")}${box(pc(P.star),"A 4+ WAR season (star)")}`:"";
-  return `<div class="card bp" style="margin-bottom:14px;border-top-color:#1F7A4D"><h2>Career outlook</h2>
-  <p class="muted" style="margin-top:0">His odds, from what actually happened to minor leaguers like him (same level, age for the level and performance) since ${yrs()[0]}.</p>
-  <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">${fvBlock}<div class="pj" style="flex:1;margin:0;min-width:240px">${odds}
-  ${box(eta||"–",o.level==="MLB"?"Reached the majors":"Estimated MLB arrival")}
-  ${o.risk?`<div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk</span></div>`:""}
-  ${o.proj_war!=null?box(f1(o.proj_war),"Projected "+(yr+1)+" WAR, MLB-equivalent"):""}</div></div>
-  ${v4&&o.level!=="MLB"?`<p class="ev">Checked against the ${v4.test_cohort} class (${v4.n.toLocaleString()} ${o.role==="hit"?"hitters":"pitchers"}), trained only on earlier players: the model ranked who reached MLB within four years with an accuracy score (AUC) of <b>${(v4.auc||0).toFixed(2)}</b>${vr&&vr.auc?` and who had a 2+ WAR season at <b>${vr.auc.toFixed(2)}</b>`:""}. 0.5 is a coin flip, 1.0 is perfect.</p>`:""}
+  const ret=o.returning&&o.level!=="MLB";
+  const fv=o.fv!=null&&!ret?`<div class="fv" style="color:${fvCol(o.fv)}">${o.fv}<small>Model FV</small></div>`:"";
+  let lead;
+  if(o.level==="MLB") lead=`<div class="eta">Arrived<small>In the majors</small></div>`;
+  else if(ret) lead=`<div class="eta">${pc(P["1"])}<small>Back in MLB in ${yr+1}</small></div><p>He has already played in the majors. These are his odds of getting back.${o.prospect&&o.eta_established&&o.eta_established!=="Long shot"?` Most likely first full season (130 PA or 50 IP): <b>${o.eta_established}</b>.`:""}</p>`;
+  else if(!o.p) lead=`<p>Not enough playing time in ${yr} for odds (needs 100 PA or batters faced).</p>`;
+  else if(o.eta_if==="Long shot") lead=`<div class="eta">Long shot<small>${pc(P["4"])} chance of MLB by ${by}</small></div>${fv}<p>Fewer than 1 in 10 players like him reached the majors within four years.</p>`;
+  else{
+    const e=o.eta_if??o.eta, est=o.eta_established;
+    lead=`<div class="eta">${e}<small>ETA if he makes it</small></div><div class="eta" style="color:var(--blue)">${pc(P["4"])}<small>Chance of MLB by ${by}</small></div>${fv}
+    <p>${est&&est!=="Long shot"?`Most likely first full season (130 PA or 50 IP): <b>${est}</b>.`:`A full MLB season (130 PA or 50 IP) by ${by} is a long shot.`}</p>`;
+  }
+  const odds=o.level!=="MLB"&&o.p?`${ret?"":box(pc(P["1"]),"MLB time in "+(yr+1))}${box(pc(P["2"]),(ret?"Back in MLB by ":"MLB by ")+(yr+2))}${P.e4!=null?box(pc(P.e4),"Full MLB season by "+by):""}${box(pc(P.contrib),"A 1+ WAR season by "+by)}${box(pc(P.regular),"A 2+ WAR season (regular)")}${box(pc(P.star),"A 4+ WAR season (star)")}
+  ${o.risk?`<div><b style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</b><span>Risk</span></div>`:""}`:"";
+  const war=o.proj_war!=null?box(f1(o.proj_war),"Projected "+(yr+1)+" WAR, MLB-equivalent"):"";
+  return `<div class="card bp" style="margin-bottom:14px"><h2>Career outlook</h2>
+  <p class="muted" style="margin-top:0">Odds from what actually happened to minor leaguers like him (same level, age for the level and performance) since ${yrs()[0]}.</p>
+  <div class="arr">${lead}</div>
+  ${odds||war?`<div class="pj">${odds}${war}</div>`:""}
+  ${o.level!=="MLB"&&o.p&&!ret?`<p class="ev">The ETA is the year he'd most likely debut <i>if</i> he reaches the majors; the chance next to it is how likely that is.${ve&&ve.within_1!=null?` Tested on the ${ve.test_cohort} class: ${Math.round(ve.within_1*100)}% of players who made it debuted within a year of their ETA, and ${ve.long_shot_reached!=null?Math.round(ve.long_shot_reached*100)+"% of long shots made it.":""}`:""}</p>`:""}
+  ${v4&&o.level!=="MLB"&&o.p?`<p class="ev">Accuracy check, trained only on earlier players: the model ranked who reached MLB within four years at an AUC of <b>${(v4.auc||0).toFixed(2)}</b>${vr&&vr.auc?` and who had a 2+ WAR season at <b>${vr.auc.toFixed(2)}</b>`:""} (0.5 is a coin flip, 1.0 is perfect).</p>`:""}
   ${o.fv==null&&o.level!=="MLB"&&["FCL","ACL","DSL"].includes(o.level)?`<p class="ev">FV isn't graded in the complex leagues or DSL: most players there are too far from MLB for a four-season window to judge.</p>`:""}
-  ${o.level!=="MLB"?`<p class="muted" style="margin:10px 0 0">FV is a 20–80 model grade that turns these odds into the scouting scale (50 means about a 1-in-5 chance of becoming a regular within four years; 60 means close to even odds). It comes from game data, not scouting.</p>`:""}</div>`;
+  ${o.level!=="MLB"&&!ret&&o.fv!=null?`<p class="muted" style="margin:10px 0 0">FV is a 20–80 model grade that turns these odds into the scouting scale. 50 means about a 1-in-5 chance of becoming a regular within four years; 60 means close to even odds. It comes from game data, not scouting.</p>`:""}</div>`;
 }
 function perfFor(p){
   const role=p.role==="P"?"pit":"hit", key=role==="hit"?"wRC+":"K-BB%";
@@ -223,12 +256,12 @@ function prospects(){
   let head,rows;
   if(tpTab==="fv"){
     const list=pros.filter(p=>p.outlook.fv!=null).sort((a,b)=>b.outlook.fv-a.outlook.fv||(b.outlook.p.regular-a.outlook.p.regular)||(b.outlook.p["4"]-a.outlook.p["4"])).slice(0,50);
-    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>FV</th><th>MLB by ${D.season+4}</th><th>Regular</th><th>ETA</th></tr>`;
-    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td><b style="color:${fvCol(o.fv)}">${o.fv}</b></td><td>${pc(o.p["4"])}</td><td>${pc(o.p.regular)}</td><td>${o.eta}</td></tr>`}).join("");
+    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>FV</th><th>MLB by ${D.season+4}</th><th>Regular</th><th>ETA if he makes it</th></tr>`;
+    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td><b style="color:${fvCol(o.fv)}">${o.fv}</b></td><td>${pc(o.p["4"])}</td><td>${pc(o.p.regular)}</td><td>${etaOf(o)}</td></tr>`}).join("");
   } else if(tpTab==="close"){
     const list=pros.filter(p=>p.outlook.p).sort((a,b)=>b.outlook.p["2"]-a.outlook.p["2"]||b.outlook.p["1"]-a.outlook.p["1"]).slice(0,40);
     head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>MLB ${D.season+1}</th><th>By ${D.season+2}</th><th>ETA</th><th>Risk</th></tr>`;
-    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td>${pc(o.p["1"])}</td><td><b>${pc(o.p["2"])}</b></td><td>${o.eta}</td><td style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</td></tr>`}).join("");
+    rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td>${pc(o.p["1"])}</td><td><b>${pc(o.p["2"])}</b></td><td>${etaOf(o)}</td><td style="color:${riskCol[o.risk]||"inherit"}">${o.risk}</td></tr>`}).join("");
   } else {
     const list=pros.map(p=>({p,f:perfFor(p)})).filter(x=>x.f).sort((a,b)=>b.f.pct-a.f.pct).slice(0,40);
     head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>Measure</th><th>Pct for age</th></tr>`;
@@ -258,7 +291,7 @@ function compare(q){
   const u=new URLSearchParams(q||""), a=byId[u.get("a")], b=byId[u.get("b")], lvl=u.get("lvl")||"AA";
   const col=p=>{ if(!p) return `<div class="card muted">Pick a player above.</div>`;
     const hr=latest(p,"hit"), pr=latest(p,"pit"), ad=[...((p.adj||{}).hit||[]),...((p.adj||{}).pit||[])][0];
-    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}${p.outlook&&p.outlook.fv!=null?` · <b>FV ${p.outlook.fv}</b>`:""}${p.outlook&&p.outlook.p?` · ETA ${p.outlook.eta} · ${pc(p.outlook.p["4"])} MLB by ${D.season+4}`:""}</p>
+    return `<div class="card"><h2>${plink(p)}</h2><p class="muted">${esc(p.pos)} · Age ${p.age??"–"} · ${p.level} ${esc(p.team)}${p.outlook&&p.outlook.fv!=null?` · <b>FV ${p.outlook.fv}</b>`:""}${p.outlook&&p.outlook.p?` · ETA ${etaOf(p.outlook)} · ${pc(p.outlook.p["4"])} MLB by ${D.season+4}`:""}</p>
     ${hr.length?`<div class="scroll"><table class="tbl">${HIT_H}${hr.map(r=>hitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
     ${pr.length?`<div class="scroll"><table class="tbl">${PIT_H}${pr.map(r=>pitRow(r,r.season+" "+r.level)).join("")}</table></div>`:""}
     ${ad?`<p style="margin:10px 0 0"><b>At ${lvl}:</b> K% ${f1(ad[lvl+"_K%"])}, BB% ${f1(ad[lvl+"_BB%"])}, HR% ${f2(ad[lvl+"_HR%"])} <span class="muted">(from his ${ad.level} line)</span></p>`:""}</div>`};
@@ -301,6 +334,7 @@ $("#q").addEventListener("input",e=>{
 document.addEventListener("click",e=>{if(!e.target.closest(".search"))document.querySelectorAll(".results").forEach(r=>r.hidden=true)});
 window.addEventListener("hashchange",()=>{$("#res").hidden=true;$("#q").value="";route()});
 
+{const im=new Image();im.onload=()=>{const l=$("#logo");l.style.backgroundImage=`url("${BANNER}")`;l.classList.add("img")};im.src=BANNER}
 fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   D=d; D.players.forEach(p=>byId[p.id]=p);
   $("#foot").innerHTML=`Data through ${esc(D.asof)}. All stats are computed by Braves Blueprint from MLB play-by-play. wRC+ is park-adjusted.`;
