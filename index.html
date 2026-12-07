@@ -50,6 +50,13 @@ footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--ink3);font-size:1
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
 .tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;cursor:pointer}
 .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bp{border-top:4px solid var(--red)}
+.bp h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:14px 0 6px}
+.chip{display:inline-block;background:#E8F3EC;color:#14502F;border-radius:8px;padding:5px 9px;margin:0 6px 6px 0;font-size:14px}
+.gapbox{background:#FBEAEE;border-radius:10px;padding:10px 12px}
+.goal{background:#EEF2F8;border-radius:10px;padding:12px;margin-top:4px}
+.goal .big{font-size:20px;font-weight:800;color:var(--navy)}
+.ev{font-size:13px;color:var(--ink2);margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -119,14 +126,46 @@ function skillCard(p){
   ${tabs}<div class="sk">${lines}</div>
   ${role==="hit"?`<p class="muted" style="margin-bottom:0">* Batted-ball style, not good or bad on its own. Shown in gray.</p>`:""}</div>`;
 }
+const BPF={"K%":v=>(100*v).toFixed(1)+"%","BB%":v=>(100*v).toFixed(1)+"%","HR%":v=>(100*v).toFixed(1)+"%","GB%":v=>(100*v).toFixed(1)+"%","LD%":v=>(100*v).toFixed(1)+"%","PullAir%":v=>(100*v).toFixed(1)+"%","HR/FB":v=>(100*v).toFixed(1)+"%","ISO":v=>v.toFixed(3).replace(/^0\./,"."),"BsR600":v=>(v>0?"+":"")+v.toFixed(1)+" runs per 600 PA"};
+const bpv=(m,v)=>v==null?"–":(BPF[m]||(x=>x.toFixed(3)))(v);
+const ord=n=>{n=Math.round(n);const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+function blueprintCard(p){
+  const all=p.bp||{}, role=(p.role==="P"&&all.pit)?"pit":(all.hit?"hit":(all.pit?"pit":null));
+  const head=`<h2>Blueprint</h2><p class="muted" style="margin-top:0">What the numbers say he should work on next, and the evidence behind it.</p>`;
+  if(!role){
+    const why=p.level==="MLB"?"The Blueprint covers minor leaguers. He's at the major-league level.":`Needs a ${D.season} season with 100+ ${p.role==="P"?"batters faced":"plate appearances"} at one minor-league level.`;
+    return `<div class="card bp" style="margin-bottom:14px">${head}<p class="muted">${why}</p></div>`;
+  }
+  const b=all[role], who=role==="hit"?"hitters":"pitchers", unit=role==="hit"?"PA":"batters faced";
+  const carry=b.carry.length?b.carry.map(c=>`<span class="chip"><b>${c.label[0].toUpperCase()+c.label.slice(1)}</b> · ${bpv(c.m,c.v)} · ${ord(c.pct)} pct for his age</span>`).join(""):`<p class="muted" style="margin:0">No skill at the 70th percentile or better for his age yet.</p>`;
+  let gap="",goal="";
+  if(b.gap){
+    const ev=(D.bp_evidence||{})[role]?.[b.gap.m];
+    gap=`<h3>Biggest gap</h3><div class="gapbox"><b>${b.gap.label[0].toUpperCase()+b.gap.label.slice(1)}</b>: ${bpv(b.gap.m,b.gap.v)}, ${ord(b.gap.pct)} percentile for his age at ${b.level}.
+    ${ev?`<p class="ev">Why it matters: across ${ev.n.toLocaleString()} minor-league ${who} from 2024 to 2026, those above the middle for their age in this skill moved up a level the next season <b>${Math.round(100*ev.up_hi)}%</b> of the time, compared with <b>${Math.round(100*ev.up_lo)}%</b> for those below.</p>`:""}</div>`;
+  }
+  if(b.goal){
+    const g=b.goal, verb=g.lower_better?"Lower":"Raise";
+    goal=`<h3>Main goal</h3><div class="goal"><div>${verb} his ${g.label} at ${b.level}</div>
+    <div class="big">${bpv(g.m,g.from_v)} → ${bpv(g.m,g.to_v)}</div>
+    <div class="muted">From the ${ord(g.from_pct)} to the ${ord(g.to_pct)} percentile at the level</div>
+    <p class="ev">The target is the jump made by the top quarter of ${g.cohort} ${who} who started at a similar ${g.label} at ${b.level} and played the following season. About ${Math.round(100*g.share_reached)}% of them got there.</p>
+    <p class="ev"><b>Progress check:</b> next season, after 150+ ${unit}.</p></div>`;
+  }
+  const note=b.note?`<p class="muted" style="margin:10px 0 0">${esc(b.note)}</p>`:"";
+  return `<div class="card bp" style="margin-bottom:14px">${head}
+  <div class="muted">Based on his ${b.season} ${b.level} season (${b.n} ${unit}).</div>
+  <h3>Carrying skills</h3>${carry}${gap}${goal}${note}
+  <p class="muted" style="margin:12px 0 0">Built from game data only. It isn't a scouting report or the Braves' development plan.</p></div>`;
+}
 function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
   ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the 2024–2026 data yet (for example a new signing or draftee).</div>`}
-  ${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
-  <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. Projections and the development Blueprint are coming.</p>`;
+  ${blueprintCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
+  <p class="muted" style="margin-top:14px">wRC+ uses a neutral park until park factors are added. Projections and the career outlook are coming.</p>`;
 }
 
 function picker(name,sel){const p=byId[sel];return `<span class="search cmp"><input class="f" placeholder="${name==="a"?"First":"Second"} player: type a name" value="${p?esc(p.name):""}" oninput="cmpFind(this,'${name}')" onfocus="this.select()" autocomplete="off"><span class="results" hidden></span></span>`}
