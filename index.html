@@ -83,6 +83,7 @@ footer{max-width:1100px;margin:0 auto;padding:18px 16px 28px;color:var(--ink3);f
 .pill.rkp{background:var(--seam);border-color:var(--seam);color:#fff;font-weight:700}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
 .chips button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:4px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+tr.go{cursor:pointer}tr.go:active td{background:var(--paper)}
 .chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .lbf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:0 0 10px}
 .lbf label{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:var(--ink3);gap:3px}
@@ -302,7 +303,7 @@ function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
-  return `<h1>${esc(p.name)}</h1><p class="sub">${T50[p.id]?`<a class="pill rkp" href="#/top50">#${T50[p.id].rank} Top 50 · ${T50[p.id].group} #${T50[p.id].grank}</a>`:""}<span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
+  return `<h1>${esc(p.name)}</h1><p class="sub">${T50[p.id]?`<a class="pill rkp" href="#/top50">#${T50[p.id].rank} Top 50 · ${T50[p.id].group} #${T50[p.id].grank}</a>`:""}<span class="pill">${esc((T50[p.id]&&T50[p.id].pos)||p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
   ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the ${yrs()[0]}–${yrs()[1]} data yet (for example a new signing or draftee).</div>`}
   ${outlookCard(p)}${blueprintCard(p)}${projCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
   <p class="muted" style="margin-top:14px">wRC+ is park-adjusted. WAR follows the Braves Blueprint formulas; fielding isn't included yet.</p>`;
@@ -416,7 +417,7 @@ function top50(){
   const chips=`<div class="chips">${[["","All 50"],...G.map(g=>[g,g])].map(([g,l])=>`<button class="${t50g===g?"on":""}" onclick="t50g='${g}';route()">${l}</button>`).join("")}</div>`;
   const list=TOP.players.filter(x=>!t50g||x.group===t50g);
   const rows=list.map(x=>{const p=byId[x.id], o=p&&p.outlook;
-    return `<tr><td><b>${x.rank}</b></td><td style="text-align:left">${p?`<a href="#/player/${p.id}">${esc(p.name)}</a>`:esc(x.name)}${x.note?`<div class="muted" style="white-space:normal">${esc(x.note)}</div>`:""}</td><td>${x.group} #${T50[x.id].grank}</td><td>${p?esc(p.pos):"–"}</td><td>${p&&p.age!=null?p.age:"–"}</td><td>${p&&p.level?p.level:"–"}</td>
+    return `<tr class="go"${p?` onclick="location.hash='#/player/${p.id}'"`:""}><td><b>${x.rank}</b></td><td style="text-align:left">${p?`<a href="#/player/${p.id}">${esc(p.name)}</a>`:esc(x.name)}</td><td>${x.group} #${T50[x.id].grank}</td><td>${esc(x.pos||(["SP","RP"].includes(x.group)?x.group:(p?p.pos:"–")))}</td><td>${p&&p.age!=null?p.age:"–"}</td><td>${p&&p.level?p.level:"–"}</td>
     <td>${o&&o.fv!=null?`<b style="color:${fvCol(o.fv)}">${o.fv}</b>`:"–"}</td><td>${o&&o.p?pc(o.p["4"]):"–"}</td><td>${o?etaOf(o):"–"}</td></tr>`}).join("");
   return `<h1>Top 50</h1><p class="sub">The Braves Blueprint Top 50 prospects${TOP.updated?`, updated ${esc(TOP.updated)}`:""}. Pick a position to see that group in ranking order with its positional rank. The model's FV, MLB odds and ETA are shown for context; the ranking itself is the Braves Blueprint staff's.</p>
   ${chips}<div class="card scroll"><table class="tbl"><tr><th>Rank</th><th style="text-align:left">Player</th><th>Pos rank</th><th>Pos</th><th>Age</th><th>Level</th><th>Model FV</th><th>MLB by ${D.season+4}</th><th>ETA</th></tr>
@@ -454,7 +455,7 @@ const t50=fetch("top50.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).cat
 fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{
   D=d; D.players.forEach(p=>byId[p.id]=p);
   TOP=await t50;
-  if(TOP){const gc={};TOP.players.sort((a,b)=>a.rank-b.rank).forEach(x=>{gc[x.group]=(gc[x.group]||0)+1;T50[x.id]={rank:x.rank,group:x.group,grank:gc[x.group]}})}
+  if(TOP){const gc={};TOP.players.sort((a,b)=>a.rank-b.rank).forEach(x=>{gc[x.group]=(gc[x.group]||0)+1;T50[x.id]={rank:x.rank,group:x.group,grank:gc[x.group],pos:x.pos||(["SP","RP"].includes(x.group)?x.group:null)}})}
   $("#foot").innerHTML=`Data through ${esc(D.asof)}. All stats are computed by Braves Blueprint from MLB play-by-play. wRC+ is park-adjusted.`;
   route();
 }).catch(()=>{$("#app").innerHTML=`<h1>Braves Blueprint</h1><p class="sub">The data is being prepared. Check back soon.</p>`});
