@@ -251,7 +251,7 @@ function outlookCard(p){
   else if(o.eta_if==="Long shot") lead=`<div class="eta">Long shot<small>${pc(P["4"])} chance of MLB by ${by}</small></div>${fv}<p>Fewer than 1 in 10 players like him reached the majors within four years.</p>`;
   else{
     const e=o.eta_if??o.eta, est=o.eta_established;
-    lead=`<div class="eta">${e}<small>ETA if he makes it</small></div><div class="eta" style="color:var(--blue)">${pc(P["4"])}<small>Chance of MLB by ${by}</small></div>${fv}
+    lead=`<div class="eta">${e}<small>MLB ETA</small></div><div class="eta" style="color:var(--blue)">${pc(P["4"])}<small>Chance of MLB by ${by}</small></div>${fv}
     <p>${est&&est!=="Long shot"?`Most likely first full season (130 PA or 50 IP): <b>${est}</b>.`:`A full MLB season (130 PA or 50 IP) by ${by} is a long shot.`}</p>`;
   }
   const back=ret||deb;
@@ -260,9 +260,7 @@ function outlookCard(p){
   const war=o.proj_war!=null?box(f1(o.proj_war),"Projected "+(yr+1)+" WAR, MLB-equivalent"):"";
   const pg=o.pedigree, money=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":"$"+Math.round(v/1e3)+"K";
   const pedTxt=pg&&o.level!=="MLB"&&o.p?(()=>{const src=pg.type==="draft"?`${pg.year} draft, pick ${pg.pick}${pg.bonus?` (${money(pg.bonus)} bonus)`:""}`:`signed internationally in ${pg.year} for ${money(pg.bonus)}`;
-    return o.boost_pts>0?`<p class="ev"><b>Pedigree:</b> ${src}. That adds about <b>${Math.round(o.boost_pts)} points</b> to his chance of MLB by ${by}. Only bonuses over $500K count, and it can only raise a player's odds.</p>`
-    :yr-pg.year>3&&((pg.bonus||0)>5e5||(pg.type==="draft"&&!pg.bonus&&pg.pick&&pg.pick<=100))?`<p class="ev"><b>Pedigree:</b> ${src}. No boost now: in the data, a signing bonus stops adding much after a player's first three pro seasons, so his odds rest on his performance.</p>`
-    :`<p class="ev"><b>Pedigree:</b> ${src}. No boost: only bonuses over $500K count, and a smaller one never lowers his odds.</p>`})():"";
+    return `<p class="ev"><b>Pedigree:</b> ${src}.</p>`})():"";
   return `<div class="card bp" style="margin-bottom:14px"><h2>Career outlook</h2>
   <p class="muted" style="margin-top:0">Odds from what actually happened to minor leaguers like him (same level, age for the level and performance) since ${yrs()[0]}.</p>
   <div class="arr">${lead}</div>
@@ -286,7 +284,7 @@ function prospects(){
   let head,rows;
   if(tpTab==="fv"){
     const list=pros.filter(p=>p.outlook.fv!=null).sort((a,b)=>b.outlook.fv-a.outlook.fv||(b.outlook.p.regular-a.outlook.p.regular)||(b.outlook.p["4"]-a.outlook.p["4"])).slice(0,50);
-    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>FV</th><th>MLB by ${D.season+4}</th><th>Regular</th><th>ETA if he makes it</th></tr>`;
+    head=`<tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th>Age</th><th>Level</th><th>FV</th><th>MLB by ${D.season+4}</th><th>Regular</th><th>MLB ETA</th></tr>`;
     rows=list.map((p,i)=>{const o=p.outlook;return `<tr><td>${i+1}</td><td style="text-align:left">${plink(p)}</td><td>${esc(p.pos)}</td><td>${p.age??"–"}</td><td>${esc(o.level)}</td><td><b style="color:${fvCol(o.fv)}">${o.fv}</b></td><td>${pc(o.p["4"])}</td><td>${pc(o.p.regular)}</td><td>${etaOf(o)}</td></tr>`}).join("");
   } else if(tpTab==="close"){
     const list=pros.filter(p=>p.outlook.p).sort((a,b)=>b.outlook.p["2"]-a.outlook.p["2"]||b.outlook.p["1"]-a.outlook.p["1"]).slice(0,40);
