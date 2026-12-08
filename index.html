@@ -79,6 +79,11 @@ footer{max-width:1100px;margin:0 auto;padding:18px 16px 28px;color:var(--ink3);f
 .arr .fv{font-size:40px;line-height:1;font-weight:850;font-variation-settings:"wdth" 72}
 .arr .fv small{display:block;font-size:13px;font-weight:600;color:var(--ink3);font-variation-settings:"wdth" 100;margin-top:4px}
 .arr p{margin:0;flex:1 1 220px;color:var(--ink2)}
+.rk{display:inline-block;background:var(--seam);color:#fff;font-size:11px;font-weight:800;line-height:1;padding:3px 4px 2px;border-radius:3px;margin-left:5px;vertical-align:2px;font-variation-settings:"wdth" 90;text-decoration:none}
+.pill.rkp{background:var(--seam);border-color:var(--seam);color:#fff;font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.chips button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:4px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .lbf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:0 0 10px}
 .lbf label{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:var(--ink3);gap:3px}
 .lbf input.f,.lbf select{font-size:14px;padding:6px 7px}
@@ -99,7 +104,7 @@ footer{max-width:1100px;margin:0 auto;padding:18px 16px 28px;color:var(--ink3);f
 <body>
 <header><div class="bar">
   <a class="brand" href="#/" aria-label="Braves Blueprint home"><span id="logo">Braves Blueprint</span></a>
-  <nav id="nav"><a href="#/">Farm system</a><a href="#/depth">Depth chart</a><a href="#/prospects">Prospect board</a><a href="#/leaders">Leaders</a><a href="#/compare">Compare</a></nav>
+  <nav id="nav"><a href="#/">Farm system</a><a href="#/top50">Top 50</a><a href="#/depth">Depth chart</a><a href="#/prospects">Prospect board</a><a href="#/leaders">Leaders</a><a href="#/compare">Compare</a></nav>
   <div class="search"><input id="q" placeholder="Search players" autocomplete="off"><div class="results" id="res" hidden></div></div>
 </div></header>
 <main id="app"><p class="muted">Loading…</p></main>
@@ -112,7 +117,9 @@ const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>
 const f3=v=>v==null?"–":Number(v).toFixed(3).replace(/^0\./,"."), f2=v=>v==null?"–":Number(v).toFixed(2), f1=v=>v==null?"–":Number(v).toFixed(1), i0=v=>v==null?"–":Math.round(v);
 const ip=v=>{if(v==null)return"–";const o=Math.round(v*3);return Math.floor(o/3)+"."+(o%3)};
 const pct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"–";
-const plink=p=>`<a href="#/player/${p.id}">${esc(p.name)}</a>`;
+let T50={}, TOP=null;
+const rkb=id=>T50[id]?`<span class="rk" title="Top 50: #${T50[id].rank} overall, ${T50[id].group} #${T50[id].grank}">#${T50[id].rank}</span>`:"";
+const plink=p=>`<a href="#/player/${p.id}">${esc(p.name)}</a>${rkb(p.id)}`;
 
 const wrc=r=>r["wRC+_park"]??r["wRC+"];
 function hitRow(r,first){return `<tr><td>${first}</td><td>${r.PA}</td><td>${f3(r.wOBA)}</td><td>${i0(wrc(r))}</td><td>${pct(r.K,r.PA)}</td><td>${pct(r.BB,r.PA)}</td><td>${r.HR}</td><td>${r.SB}</td><td>${f1(r.BsR)}</td><td>${f1(r.WAR)}</td></tr>`}
@@ -295,7 +302,7 @@ function player(id){
   const p=byId[id]; if(!p) return `<p>Player not found.</p>`;
   const H=p.hit.length?`<div class="card"><h2>Hitting by level</h2><div class="scroll"><table class="tbl">${HIT_H}${p.hit.map(r=>hitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
   const P=p.pit.length?`<div class="card" style="margin-top:14px"><h2>Pitching by level</h2><div class="scroll"><table class="tbl">${PIT_H}${p.pit.map(r=>pitRow(r,`${r.season} ${r.level} <span class=muted>${esc(r.team)}</span>`)).join("")}</table></div></div>`:"";
-  return `<h1>${esc(p.name)}</h1><p class="sub"><span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
+  return `<h1>${esc(p.name)}</h1><p class="sub">${T50[p.id]?`<a class="pill rkp" href="#/top50">#${T50[p.id].rank} Top 50 · ${T50[p.id].group} #${T50[p.id].grank}</a>`:""}<span class="pill">${esc(p.pos)}</span><span class="pill">Age ${p.age??"–"}</span><span class="pill">B/T ${esc(p.bats)}/${esc(p.throws)}</span>${p.team?`<span class="pill">${p.level} ${esc(p.team)}</span>`:""}${p.forty?`<span class="pill">40-man</span>`:""}${p.status?`<span class="pill">${esc(p.status)}</span>`:""} <a href="#/compare?a=${p.id}">Compare</a></p>
   ${(p.hit.length||p.pit.length)?"":`<div class="card muted">No pro games in the ${yrs()[0]}–${yrs()[1]} data yet (for example a new signing or draftee).</div>`}
   ${outlookCard(p)}${blueprintCard(p)}${projCard(p)}${skillCard(p)}${p.role==="P"?P+H:H+P}${adjTable(p)}
   <p class="muted" style="margin-top:14px">wRC+ is park-adjusted. WAR follows the Braves Blueprint formulas; fielding isn't included yet.</p>`;
@@ -324,7 +331,7 @@ function compare(q){
 function depth(){
   const POS=["C","1B","2B","3B","SS","LF","CF","RF","DH","P"];
   const norm=p=>p.pos==="TWP"?"P":(["OF"].includes(p.pos)?"CF":p.pos);
-  const cell=(lvl,pos)=>D.players.filter(p=>p.level===lvl&&norm(p)===pos).sort((a,b)=>(a.age??99)-(b.age??99)).map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.age??""}${p.forty?" · 40":""}</span></a>`).join("")||`<span class=muted>–</span>`;
+  const cell=(lvl,pos)=>D.players.filter(p=>p.level===lvl&&norm(p)===pos).sort((a,b)=>(a.age??99)-(b.age??99)).map(p=>`<a href="#/player/${p.id}">${esc(p.name)}${rkb(p.id)} <span class=muted>${p.age??""}${p.forty?" · 40":""}</span></a>`).join("")||`<span class=muted>–</span>`;
   const lv=LV.filter(l=>D.players.some(p=>p.level===l));
   return `<h1>Depth chart by position</h1><p class="sub">Everyone in the Braves organization as of ${esc(D.asof)}, by position and current assignment, youngest first. <b>40</b> = on the 40-man roster. Players on the 40-man are shown at the highest level they reached in ${D.season}. Projected arrival dates come with the projection model.</p>
   <div class="card scroll"><table class="tbl depth"><tr><th style="text-align:left">Pos</th>${lv.map(l=>`<th style="text-align:left">${l}</th>`).join("")}</tr>
@@ -402,6 +409,20 @@ function leaders(){
   <div id="lbt">${lbTable()}</div>`;
 }
 
+let t50g="";
+function top50(){
+  if(!TOP) return `<h1>Top 50</h1><p class="sub">The Top 50 list isn't loaded yet. Check back soon.</p>`;
+  const G=TOP.groups, GN=TOP.group_names||{};
+  const chips=`<div class="chips">${[["","All 50"],...G.map(g=>[g,g])].map(([g,l])=>`<button class="${t50g===g?"on":""}" onclick="t50g='${g}';route()">${l}</button>`).join("")}</div>`;
+  const list=TOP.players.filter(x=>!t50g||x.group===t50g);
+  const rows=list.map(x=>{const p=byId[x.id], o=p&&p.outlook;
+    return `<tr><td><b>${x.rank}</b></td><td style="text-align:left">${p?`<a href="#/player/${p.id}">${esc(p.name)}</a>`:esc(x.name)}${x.note?`<div class="muted" style="white-space:normal">${esc(x.note)}</div>`:""}</td><td>${x.group} #${T50[x.id].grank}</td><td>${p?esc(p.pos):"–"}</td><td>${p&&p.age!=null?p.age:"–"}</td><td>${p&&p.level?p.level:"–"}</td>
+    <td>${o&&o.fv!=null?`<b style="color:${fvCol(o.fv)}">${o.fv}</b>`:"–"}</td><td>${o&&o.p?pc(o.p["4"]):"–"}</td><td>${o?etaOf(o):"–"}</td></tr>`}).join("");
+  return `<h1>Top 50</h1><p class="sub">The Braves Blueprint Top 50 prospects${TOP.updated?`, updated ${esc(TOP.updated)}`:""}. Pick a position to see that group in ranking order with its positional rank. The model's FV, MLB odds and ETA are shown for context; the ranking itself is the Braves Blueprint staff's.</p>
+  ${chips}<div class="card scroll"><table class="tbl"><tr><th>Rank</th><th style="text-align:left">Player</th><th>Pos rank</th><th>Pos</th><th>Age</th><th>Level</th><th>Model FV</th><th>MLB by ${D.season+4}</th><th>ETA</th></tr>
+  ${rows||`<tr><td colspan=9 class=muted>No ${esc(GN[t50g]||t50g).toLowerCase()} in the Top 50 right now.</td></tr>`}</table></div>`;
+}
+
 function route(){
   if(!D) return;
   const h=location.hash||"#/", [path,q]=h.slice(1).split("?"), parts=path.split("/").filter(Boolean);
@@ -411,6 +432,7 @@ function route(){
   else if(parts[0]==="depth") html=depth();
   else if(parts[0]==="prospects") html=prospects();
   else if(parts[0]==="leaders") html=leaders();
+  else if(parts[0]==="top50") html=top50();
   else html=home();
   $("#app").innerHTML=html;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#/"+(parts[0]||"")||(a.getAttribute("href")==="#/"&&!parts[0])));
@@ -421,15 +443,18 @@ $("#q").addEventListener("input",e=>{
   const v=e.target.value.trim().toLowerCase(), r=$("#res");
   if(!D||v.length<2){r.hidden=true;return}
   const m=D.players.filter(p=>p.name.toLowerCase().includes(v)).slice(0,12);
-  r.innerHTML=m.map(p=>`<a href="#/player/${p.id}">${esc(p.name)} <span class=muted>${p.pos} · ${p.level||""}</span></a>`).join("")||`<a class=muted>No match</a>`;
+  r.innerHTML=m.map(p=>`<a href="#/player/${p.id}">${esc(p.name)}${rkb(p.id)} <span class=muted>${p.pos} · ${p.level||""}</span></a>`).join("")||`<a class=muted>No match</a>`;
   r.hidden=false;
 });
 document.addEventListener("click",e=>{if(!e.target.closest(".search"))document.querySelectorAll(".results").forEach(r=>r.hidden=true)});
 window.addEventListener("hashchange",()=>{$("#res").hidden=true;$("#q").value="";route()});
 
 {const im=new Image();im.onload=()=>{const l=$("#logo");l.style.backgroundImage=`url("${BANNER}")`;l.classList.add("img")};im.src=BANNER}
-fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+const t50=fetch("top50.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
+fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{
   D=d; D.players.forEach(p=>byId[p.id]=p);
+  TOP=await t50;
+  if(TOP){const gc={};TOP.players.sort((a,b)=>a.rank-b.rank).forEach(x=>{gc[x.group]=(gc[x.group]||0)+1;T50[x.id]={rank:x.rank,group:x.group,grank:gc[x.group]}})}
   $("#foot").innerHTML=`Data through ${esc(D.asof)}. All stats are computed by Braves Blueprint from MLB play-by-play. wRC+ is park-adjusted.`;
   route();
 }).catch(()=>{$("#app").innerHTML=`<h1>Braves Blueprint</h1><p class="sub">The data is being prepared. Check back soon.</p>`});
